@@ -39,14 +39,15 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { gridData, grid, offset } = world;
+  const { gridData, grid, offset, font } = world;
 
-  gm.drawWordGrid(gridData, grid, offset);
+  gm.drawWordGrid(gridData, grid, offset, font);
 
   r.EndDrawing();
 };
 
-const teardown = () => {
+const teardown = (world) => {
+  r.UnloadFont(world.font.style);
   r.CloseWindow();
 };
 

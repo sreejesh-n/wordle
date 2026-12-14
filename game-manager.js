@@ -1,4 +1,5 @@
 const r = require("raylib");
+const { calcOffset, getRandomValue } = require("./geometry");
 
 const initializeGridData = (grid) => {
   const data = [];
@@ -15,8 +16,6 @@ const initializeGridData = (grid) => {
 
   return data;
 };
-
-const getRandomValue = (min, max) => min + Math.random() * (max - min);
 
 const getRandomWord = () => {
   const words = [
@@ -39,10 +38,10 @@ const getRandomWord = () => {
 };
 
 const initializeGame = (screen) => {
-  const grid = { rows: 6, cols: 5, cellSize: 80, gap: 8 };
+  const grid = { rows: 6, cols: 5, cellSize: 80, gap: 6 };
   const offset = {
-    x: (screen.width - grid.cols * (grid.cellSize + grid.gap)) / 2,
-    y: (screen.height - grid.rows * (grid.cellSize + grid.gap)) / 2,
+    x: calcOffset(screen.width, grid.cols * (grid.cellSize + grid.gap)),
+    y: calcOffset(screen.height, grid.rows * (grid.cellSize + grid.gap)),
   };
 
   return {
@@ -56,21 +55,45 @@ const initializeGame = (screen) => {
     attempt: 0,
     maxAttempts: 6,
     offset,
+    font: {
+      style: r.LoadFontEx(
+        "/Users/sreejeshn/workspace/wordle/assets/fonts/LibreFranklin-Bold.ttf",
+        160,
+        0,
+        0,
+      ),
+      size: 60,
+    },
   };
 };
 
-const drawWordGrid = (gameGrid, gridConfig, pos) => {
+const drawCell = (rec, cellConfig, font) => {
+  const { letter, fontColor, bg } = cellConfig;
+
+  const textSize = r.MeasureTextEx(font.style, letter, font.size, 0);
+  const textPos = {
+    x: rec.x + calcOffset(rec.width, textSize.x),
+    y: rec.y + calcOffset(rec.height, textSize.y),
+  };
+
+  r.DrawRectangleRounded(rec, 0.08, 360, bg);
+  r.DrawTextEx(font.style, letter, textPos, font.size, 0, fontColor);
+};
+
+const drawWordGrid = (gameGrid, gridConfig, pos, font) => {
   const { cellSize, rows, cols, gap } = gridConfig;
 
   for (let row = 0; row < rows; row++) {
-    const y = pos.y + row * (cellSize + gap);
-
     for (let col = 0; col < cols; col++) {
-      const x = pos.x + col * (cellSize + gap);
-      const cell = gameGrid[row][col];
+      const cellConfig = gameGrid[row][col];
+      const rec = {
+        x: pos.x + col * (cellSize + gap),
+        y: pos.y + row * (cellSize + gap),
+        width: cellSize,
+        height: cellSize,
+      };
 
-      r.DrawRectangle(x, y, cellSize, cellSize, cell.bg);
-      r.DrawText(cell.letter, x + 10, y, 80, cell.fontColor);
+      drawCell(rec, cellConfig, font);
     }
   }
 };
@@ -103,11 +126,25 @@ const validateCellColor = (cell, targetWord, index) => {
 };
 
 const drawGameResult = (hasPlayerWon) => {
-  r.DrawRectangle();
+  //   r.DrawRectangle();
 };
+
+const isBackSpace = (key) => key === 259;
 
 const handleInput = (world, key) => {
   const { targetWord, attempt } = world;
+  const activeRow = world.gridData[world.attempt];
+
+  if (isBackSpace(key)) {
+    const lastIndex = world.inputBuffer.length - 1;
+
+    if (lastIndex < 0) {
+      return;
+    }
+
+    world.inputBuffer = world.inputBuffer.slice(0, lastIndex);
+    activeRow[lastIndex].letter = "";
+  }
 
   if (isLetter(key)) {
     const letter = isValidInput(world.inputBuffer, targetWord)
@@ -121,13 +158,9 @@ const handleInput = (world, key) => {
 
   if (hasSubmitted(key, world.inputBuffer, targetWord)) {
     for (let index = 0; index < world.targetWord.length; index++) {
-      const cell = world.gridData[world.attempt][index];
+      const cell = activeRow[index];
 
-      world.gridData[world.attempt][index] = validateCellColor(
-        cell,
-        targetWord,
-        index,
-      );
+      activeRow[index] = validateCellColor(cell, targetWord, index);
     }
 
     if (world.inputBuffer === targetWord) {
