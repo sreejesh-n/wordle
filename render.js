@@ -43,7 +43,22 @@ const drawGrid = (grid, pos) => {
   }
 };
 
-const update = (world) => {};
+const update = (world) => {
+  const keyPressed = r.GetKeyPressed();
+
+  if (keyPressed) {
+    if (keyPressed >= 65 && keyPressed <= 90) {
+      world.inputBuffer += String.fromCharCode(keyPressed);
+    }
+
+    if (keyPressed === 257) {
+      world.inputBuffer = "";
+      world.chance++;
+    }
+
+    console.log(world.inputBuffer);
+  }
+};
 
 const draw = (world) => {
   r.BeginDrawing();
