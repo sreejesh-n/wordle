@@ -64,10 +64,11 @@ const initializeGridData = (grid) => {
 };
 
 const update = (world) => {
-  const keyPressed = r.GetKeyPressed();
   if (world.isGameOver) {
     return;
   }
+
+  const keyPressed = r.GetKeyPressed();
 
   if (keyPressed) {
     if (keyPressed >= 65 && keyPressed <= 90) {
@@ -84,6 +85,24 @@ const update = (world) => {
       keyPressed === 257 &&
       world.inputBuffer.length === world.result.length
     ) {
+      for (const index in world.result) {
+        if (
+          world.gridData[world.chance][index].letter === world.result[index]
+        ) {
+          world.gridData[world.chance][index].bg = r.GREEN;
+          world.gridData[world.chance][index].fontColor = r.WHITE;
+        } else if (
+          world.result.includes(world.gridData[world.chance][index].letter)
+        ) {
+          world.gridData[world.chance][index].bg = r.ORANGE;
+          world.gridData[world.chance][index].fontColor = r.WHITE;
+        } else if (
+          !world.result.includes(world.gridData[world.chance][index].letter)
+        ) {
+          world.gridData[world.chance][index].bg = r.DARKGRAY;
+          world.gridData[world.chance][index].fontColor = r.WHITE;
+        }
+      }
       world.inputBuffer = "";
       world.chance++;
     }
@@ -96,7 +115,7 @@ const update = (world) => {
 
 const draw = (world) => {
   r.BeginDrawing();
-  r.ClearBackground(r.DARKGRAY);
+  r.ClearBackground(r.LIGHTGRAY);
 
   drawDataOnGrid(world.gridData, world.grid, world.offset);
 
