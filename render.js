@@ -13,9 +13,34 @@ const setup = () => {
   r.InitWindow(screen.width, screen.height, title);
   r.SetTargetFPS(FPS);
 
+  const grid = { rows: 6, cols: 5, cellSize: 80, gap: 8 };
+  const offset = {
+    x: (screen.width - grid.cols * (grid.cellSize + grid.gap)) / 2,
+    y: (screen.height - grid.rows * (grid.cellSize + grid.gap)) / 2,
+  };
+
   return {
     screen,
+    inputBuffer: "",
+    result: "GAMER",
+    gameOver: false,
+    grid,
+    offset,
+    chance: 0,
   };
+};
+
+const drawGrid = (grid, pos) => {
+  const { cellSize, rows, cols, gap } = grid;
+
+  for (let row = 0; row < rows; row++) {
+    const y = pos.y + row * (cellSize + gap);
+
+    for (let col = 0; col < cols; col++) {
+      const x = pos.x + col * (cellSize + gap);
+      r.DrawRectangle(x, y, cellSize, cellSize, r.WHITE);
+    }
+  }
 };
 
 const update = (world) => {};
@@ -23,6 +48,8 @@ const update = (world) => {};
 const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.DARKGRAY);
+
+  drawGrid(world.grid, world.offset);
 
   r.EndDrawing();
 };
