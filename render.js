@@ -23,7 +23,7 @@ const setup = () => {
     screen,
     inputBuffer: "",
     result: "GAMER",
-    gameOver: false,
+    isGameOver: false,
     grid,
     offset,
     chance: 0,
@@ -31,7 +31,7 @@ const setup = () => {
   };
 };
 
-const drawGrid = (grid, pos) => {
+const drawDataOnGrid = (data, grid, pos) => {
   const { cellSize, rows, cols, gap } = grid;
 
   for (let row = 0; row < rows; row++) {
@@ -39,7 +39,10 @@ const drawGrid = (grid, pos) => {
 
     for (let col = 0; col < cols; col++) {
       const x = pos.x + col * (cellSize + gap);
-      r.DrawRectangle(x, y, cellSize, cellSize, r.WHITE);
+      const currentCell = data[row][col];
+
+      r.DrawRectangle(x, y, cellSize, cellSize, currentCell.bg);
+      r.DrawText(currentCell.letter, x + 10, y, 80, currentCell.fontColor);
     }
   }
 };
@@ -62,18 +65,32 @@ const initializeGridData = (grid) => {
 
 const update = (world) => {
   const keyPressed = r.GetKeyPressed();
+  if (world.isGameOver) {
+    return;
+  }
 
   if (keyPressed) {
     if (keyPressed >= 65 && keyPressed <= 90) {
-      world.inputBuffer += String.fromCharCode(keyPressed);
+      if (world.inputBuffer.length < world.result.length) {
+        world.inputBuffer += String.fromCharCode(keyPressed);
+      }
     }
 
-    if (keyPressed === 257) {
+    for (const index in world.inputBuffer) {
+      world.gridData[world.chance][index].letter = world.inputBuffer[index];
+    }
+
+    if (
+      keyPressed === 257 &&
+      world.inputBuffer.length === world.result.length
+    ) {
       world.inputBuffer = "";
       world.chance++;
     }
 
-    console.log(world.inputBuffer);
+    if (world.chance === 6) {
+      world.isGameOver = true;
+    }
   }
 };
 
@@ -81,7 +98,7 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.DARKGRAY);
 
-  drawGrid(world.grid, world.offset);
+  drawDataOnGrid(world.gridData, world.grid, world.offset);
 
   r.EndDrawing();
 };
