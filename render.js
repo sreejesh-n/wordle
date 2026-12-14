@@ -27,6 +27,7 @@ const setup = () => {
     grid,
     offset,
     chance: 0,
+    gridData: initializeGridData(grid),
   };
 };
 
@@ -41,6 +42,22 @@ const drawGrid = (grid, pos) => {
       r.DrawRectangle(x, y, cellSize, cellSize, r.WHITE);
     }
   }
+};
+
+const initializeGridData = (grid) => {
+  const data = [];
+
+  for (let row = 0; row < grid.rows; row++) {
+    const rowData = [];
+
+    for (let col = 0; col < grid.cols; col++) {
+      rowData.push({ letter: "", bg: r.WHITE, fontColor: r.BLACK });
+    }
+
+    data.push(rowData);
+  }
+
+  return data;
 };
 
 const update = (world) => {
