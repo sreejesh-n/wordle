@@ -20,7 +20,8 @@ const setup = () => {
 };
 
 const update = (world) => {
-  if (world.isGameOver) {
+  const { game } = world;
+  if (game.isOver) {
     return;
   }
 
@@ -28,10 +29,6 @@ const update = (world) => {
 
   if (keyPressed) {
     gm.handleInput(world, keyPressed);
-
-    if (world.attempt === world.maxAttempts) {
-      world.isGameOver = true;
-    }
   }
 };
 
@@ -39,9 +36,9 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { gridData, grid, offset, font } = world;
+  const { grid, font } = world;
 
-  gm.drawWordGrid(gridData, grid, offset, font);
+  gm.drawWordGrid(grid.config, grid.data, grid.offset, font);
 
   r.EndDrawing();
 };
