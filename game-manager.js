@@ -197,30 +197,38 @@ const handleLose = (game) => {
 
 const hasReachedMaxAttempts = (game) => game.attempt === game.maxAttempts;
 
+const handleBackspace = (input, activeRow) => {
+  input.pop();
+  activeRow[input.length].letter = "";
+};
+
+const handleLetter = (input, key) => input.push(toChar(key));
+
+const handleSubmit = (input, activeRow, targetWord, game) => {
+  validateRow(activeRow, targetWord);
+
+  if (isCorrectGuess(input, targetWord)) {
+    handleWin(game);
+  }
+
+  input.splice(0);
+  game.attempt++;
+};
 const handleInput = (world, key) => {
   const { targetWord, inputBuffer, grid, game } = world;
   const activeRow = grid.config[game.attempt];
 
   if (isBackspace(key)) {
-    inputBuffer.pop();
-    activeRow[inputBuffer.length].letter = "";
+    handleBackspace(inputBuffer, activeRow);
   }
 
   if (isLetter(key) && isValidInput(inputBuffer, targetWord)) {
-    inputBuffer.push(toChar(key));
+    handleLetter(inputBuffer, key);
+    addInputToGrid(inputBuffer, grid.config, game.attempt);
   }
 
-  addInputToGrid(inputBuffer, grid.config, game.attempt);
-
   if (hasSubmitted(key, inputBuffer, targetWord)) {
-    validateRow(activeRow, targetWord);
-
-    if (isCorrectGuess(inputBuffer, targetWord)) {
-      handleWin(game);
-    }
-
-    world.inputBuffer = [];
-    game.attempt++;
+    handleSubmit(inputBuffer, activeRow, targetWord, game);
   }
 
   if (hasReachedMaxAttempts(game)) {
