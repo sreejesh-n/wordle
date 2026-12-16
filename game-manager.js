@@ -37,33 +37,40 @@ const selectRandomWord = () => {
   return words[randomIndex];
 };
 
-const initializeGame = (screen) => {
-  const gameFontStyle = r.LoadFontEx(
+const getFontStyle = () =>
+  r.LoadFontEx(
     "/Users/sreejeshn/workspace/wordle/assets/fonts/LibreFranklin-Bold.ttf",
     160,
     0,
     0,
   );
+
+const calcGridOffset = (gridConfig, screen) => ({
+  x: calcOffset(
+    screen.width,
+    gridConfig.cols * (gridConfig.cellSize + gridConfig.gap),
+  ),
+  y: calcOffset(
+    screen.height,
+    gridConfig.rows * (gridConfig.cellSize + gridConfig.gap),
+  ),
+});
+
+const initializeGame = (screen) => {
   const gridConfig = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
-  const offset = {
-    x: calcOffset(
-      screen.width,
-      gridConfig.cols * (gridConfig.cellSize + gridConfig.gap),
-    ),
-    y: calcOffset(
-      screen.height,
-      gridConfig.rows * (gridConfig.cellSize + gridConfig.gap),
-    ),
-  };
 
   return {
     screen,
-    grid: { cells: createEmptyGrid(gridConfig), config: gridConfig, offset },
+    grid: {
+      cells: createEmptyGrid(gridConfig),
+      config: gridConfig,
+      offset: calcGridOffset(gridConfig, screen),
+    },
     inputBuffer: [],
     targetWord: selectRandomWord(),
     game: { isOver: false, hasPlayerWon: false, attempt: 0, maxAttempts: 6 },
     font: {
-      style: gameFontStyle,
+      style: getFontStyle(),
       size: 60,
     },
   };
@@ -118,7 +125,7 @@ const drawWordGrid = (gridCells, gridConfig, pos, font) => {
 
 const toChar = (key) => String.fromCharCode(key);
 
-const isBackspace = (key) => key === 259;
+const isBackspace = (key) => key === r.KEY_BACKSPACE;
 
 const handleBackspace = (input, currentRow) => {
   const lastIndex = input.length - 1;
@@ -131,21 +138,21 @@ const handleBackspace = (input, currentRow) => {
   currentRow[lastIndex].letter = "";
 };
 
-const isLetter = (key) => key >= 65 && key <= 90;
+const isLetter = (key) => key >= r.KEY_A && key <= r.KEY_Z;
 
 const handleLetter = (input, key) => input.push(toChar(key));
 
 const canAcceptLetter = (input, targetWord) => input.length < targetWord.length;
 
-const isSubmit = (key) => key === 257;
+const isSubmit = (key) => key === r.KEY_ENTER;
 
 const canSubmitGuess = (input, targetWord) =>
   input.length === targetWord.length;
 
 const hasReachedMaxAttempts = (game) => game.attempt >= game.maxAttempts;
 
-const addInputToGrid = (input, gridCells, attempt) => {
-  input.forEach((letter, index) => (gridCells[attempt][index].letter = letter));
+const addInputToGrid = (input, currentRow) => {
+  input.forEach((letter, index) => (currentRow[index].letter = letter));
 };
 
 const markCorrectOnes = (row, targetWord, frequencyMap) => {
@@ -248,7 +255,7 @@ const handleKeyPress = (world, keyPressed) => {
 
   if (isLetter(keyPressed) && canAcceptLetter(inputBuffer, targetWord)) {
     handleLetter(inputBuffer, keyPressed);
-    addInputToGrid(inputBuffer, grid.cells, game.attempt);
+    addInputToGrid(inputBuffer, currentRow);
   }
 
   if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
