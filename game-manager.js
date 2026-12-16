@@ -165,7 +165,7 @@ const markCorrectLetters = (row, targetWord) => {
 const isLetterPresent = (cell, frequencyMap) =>
   cell.state !== "correct" && frequencyMap[cell.letter] > 0;
 
-const markMispelledLetters = (row, targetWord) => {
+const markMisplacedLetters = (row, targetWord) => {
   const frequencyMap = getRemainingLetters(row, targetWord);
 
   row.forEach((cell) => {
@@ -182,23 +182,20 @@ const markAbsentLetters = (row) =>
   );
 
 const getRemainingLetters = (row, targetWord) => {
-  const frequencyMap = {};
-
-  for (let i = 0; i < row.length; i++) {
-    const cell = row[i];
-    const targetLetter = targetWord[i];
-
+  return row.reduce((frequencyMap, cell, index) => {
     if (cell.state !== "correct") {
-      frequencyMap[targetLetter] = (frequencyMap[targetLetter] || 0) + 1;
-    }
-  }
+      const letter = targetWord[index];
 
-  return frequencyMap;
+      frequencyMap[letter] = (frequencyMap[letter] || 0) + 1;
+    }
+
+    return frequencyMap;
+  }, {});
 };
 
 const validateRow = (row, targetWord) => {
   markCorrectLetters(row, targetWord);
-  markMispelledLetters(row, targetWord);
+  markMisplacedLetters(row, targetWord);
   markAbsentLetters(row);
 };
 
@@ -227,11 +224,7 @@ const drawGameResult = (hasPlayerWon, targetWord, screen) => {
   r.DrawText(message, messageBox.x + 10, messageBox.y + 10, 30, r.BLACK);
 };
 
-const isWinningGuess = (input, targetWord) => {
-  const guess = input.join("");
-
-  return guess === targetWord;
-};
+const isWinningGuess = (input, targetWord) => input.join("") === targetWord;
 
 const endGameWithWin = (game) => {
   game.hasPlayerWon = true;
