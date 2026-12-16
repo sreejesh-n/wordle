@@ -35,12 +35,12 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { grid, font, game, screen } = world;
+  const { grid, font, game, screen, targetWord } = world;
 
   gm.drawWordGrid(grid.cells, grid.config, grid.offset, font);
 
-  if (game.hasPlayerWon) {
-    gm.drawGameResult(game.hasPlayerWon, screen);
+  if (game.isOver) {
+    gm.drawGameResult(game.hasPlayerWon, targetWord, screen);
   }
 
   r.EndDrawing();

@@ -60,7 +60,7 @@ const initializeGame = (screen) => {
     screen,
     grid: { cells: createEmptyGrid(gridConfig), config: gridConfig, offset },
     inputBuffer: [],
-    targetWord: "CHESS",
+    targetWord: selectRandomWord(),
     game: { isOver: false, hasPlayerWon: false, attempt: 0, maxAttempts: 6 },
     font: {
       style: gameFontStyle,
@@ -151,11 +151,12 @@ const addInputToGrid = (input, gridCells, attempt) => {
 const markCorrectOnes = (row, targetWord, frequencyMap) => {
   for (let i = 0; i < row.length; i++) {
     const cell = row[i];
+    const targetLetter = targetWord[i];
 
-    if (cell.letter === targetWord[i]) {
+    if (cell.letter === targetLetter) {
       cell.state = "correct";
     } else {
-      frequencyMap[targetWord[i]] = (frequencyMap[targetWord[i]] || 0) + 1;
+      frequencyMap[targetLetter] = (frequencyMap[targetLetter] || 0) + 1;
     }
   }
 };
@@ -186,22 +187,29 @@ const validateRow = (row, targetWord) => {
   markMispelledOnes(row, remainingLetters);
 };
 
-const drawGameResult = (hasPlayerWon, screen) => {
+const createMessageBox = (width, height, screen) => ({
+  x: calcOffset(screen.width, width),
+  y: calcOffset(screen.height, height),
+  width,
+  height,
+});
+
+const getMessage = (hasPlayerWon, targetWord) => {
+  if (hasPlayerWon) {
+    return "You Win!";
+  }
+
+  return `You Lost!\nThe answer was ${targetWord}`;
+};
+
+const drawGameResult = (hasPlayerWon, targetWord, screen) => {
   const bgColor = { r: 0, g: 0, b: 0, a: 120 };
-  const messageBoxSize = { width: 400, height: 400 };
-  const messageBoxPos = {
-    x: calcOffset(screen.width, messageBoxSize.width),
-    y: calcOffset(screen.height, messageBoxSize.height),
-  };
+  const messageBox = createMessageBox(400, 400, screen);
+  const message = getMessage(hasPlayerWon, targetWord);
 
   r.DrawRectangle(0, 0, screen.width, screen.height, bgColor);
-  r.DrawRectangle(
-    messageBoxPos.x,
-    messageBoxPos.y,
-    messageBoxSize.width,
-    messageBoxSize.height,
-    r.WHITE,
-  );
+  r.DrawRectangleRounded(messageBox, 0.08, 360, r.WHITE);
+  r.DrawText(message, messageBox.x + 10, messageBox.y + 10, 30, r.BLACK);
 };
 
 const isWinningGuess = (input, targetWord) => {
@@ -230,20 +238,20 @@ const handleSubmit = (input, currentRow, targetWord, game) => {
   game.attempt++;
 };
 
-const handleKeyPress = (world, key) => {
+const handleKeyPress = (world, keyPressed) => {
   const { targetWord, inputBuffer, grid, game } = world;
   const currentRow = grid.cells[game.attempt];
 
-  if (isBackspace(key)) {
+  if (isBackspace(keyPressed)) {
     handleBackspace(inputBuffer, currentRow);
   }
 
-  if (isLetter(key) && canAcceptLetter(inputBuffer, targetWord)) {
-    handleLetter(inputBuffer, key);
+  if (isLetter(keyPressed) && canAcceptLetter(inputBuffer, targetWord)) {
+    handleLetter(inputBuffer, keyPressed);
     addInputToGrid(inputBuffer, grid.cells, game.attempt);
   }
 
-  if (isSubmit(key) && canSubmitGuess(inputBuffer, targetWord)) {
+  if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
     handleSubmit(inputBuffer, currentRow, targetWord, game);
   }
 
