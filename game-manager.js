@@ -155,7 +155,7 @@ const addInputToGrid = (input, currentRow) => {
   input.forEach((letter, index) => (currentRow[index].letter = letter));
 };
 
-const markCorrectOnes = (row, targetWord) => {
+const markCorrectLetters = (row, targetWord) => {
   row.forEach(
     (cell, index) =>
       (cell.state = cell.letter === targetWord[index] ? "correct" : cell.state),
@@ -165,7 +165,9 @@ const markCorrectOnes = (row, targetWord) => {
 const isLetterPresent = (cell, frequencyMap) =>
   cell.state !== "correct" && frequencyMap[cell.letter] > 0;
 
-const markMispelledOnes = (row, frequencyMap) => {
+const markMispelledLetters = (row, targetWord) => {
+  const frequencyMap = getRemainingLetters(row, targetWord);
+
   row.forEach((cell) => {
     if (isLetterPresent(cell, frequencyMap)) {
       cell.state = "present";
@@ -174,7 +176,7 @@ const markMispelledOnes = (row, frequencyMap) => {
   });
 };
 
-const markAbsentOnes = (row) =>
+const markAbsentLetters = (row) =>
   row.forEach(
     (cell) => (cell.state = cell.state === "empty" ? "absent" : cell.state),
   );
@@ -195,12 +197,9 @@ const getRemainingLetters = (row, targetWord) => {
 };
 
 const validateRow = (row, targetWord) => {
-  markCorrectOnes(row, targetWord);
-
-  const remainingLetters = getRemainingLetters(row, targetWord);
-
-  markMispelledOnes(row, remainingLetters);
-  markAbsentOnes(row);
+  markCorrectLetters(row, targetWord);
+  markMispelledLetters(row, targetWord);
+  markAbsentLetters(row);
 };
 
 const createMessageBox = (width, height, screen) => ({
