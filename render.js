@@ -21,6 +21,12 @@ const setup = () => {
 
 const update = (world) => {
   if (world.game.isOver) {
+    if (r.IsKeyPressed(r.KEY_N)) {
+      const newGame = gm.initializeGame(world.screen);
+      for (const property in newGame) {
+        world[property] = newGame[property];
+      }
+    }
     return;
   }
 

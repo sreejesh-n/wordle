@@ -155,43 +155,52 @@ const addInputToGrid = (input, currentRow) => {
   input.forEach((letter, index) => (currentRow[index].letter = letter));
 };
 
-const markCorrectOnes = (row, targetWord, frequencyMap) => {
-  for (let i = 0; i < row.length; i++) {
-    const cell = row[i];
-    const targetLetter = targetWord[i];
-
-    if (cell.letter === targetLetter) {
-      cell.state = "correct";
-    } else {
-      frequencyMap[targetLetter] = (frequencyMap[targetLetter] || 0) + 1;
-    }
-  }
+const markCorrectOnes = (row, targetWord) => {
+  row.forEach(
+    (cell, index) =>
+      (cell.state = cell.letter === targetWord[index] ? "correct" : cell.state),
+  );
 };
 
 const isLetterPresent = (cell, frequencyMap) =>
   cell.state !== "correct" && frequencyMap[cell.letter] > 0;
 
 const markMispelledOnes = (row, frequencyMap) => {
-  for (let i = 0; i < row.length; i++) {
-    const cell = row[i];
-
+  row.forEach((cell) => {
     if (isLetterPresent(cell, frequencyMap)) {
       cell.state = "present";
       frequencyMap[cell.letter]--;
     }
-  }
+  });
 };
 
-const markAbsentOnes = (row) => row.forEach((cell) => (cell.state = "absent"));
+const markAbsentOnes = (row) =>
+  row.forEach(
+    (cell) => (cell.state = cell.state === "empty" ? "absent" : cell.state),
+  );
+
+const getRemainingLetters = (row, targetWord) => {
+  const frequencyMap = {};
+
+  for (let i = 0; i < row.length; i++) {
+    const cell = row[i];
+    const targetLetter = targetWord[i];
+
+    if (cell.state !== "correct") {
+      frequencyMap[targetLetter] = (frequencyMap[targetLetter] || 0) + 1;
+    }
+  }
+
+  return frequencyMap;
+};
 
 const validateRow = (row, targetWord) => {
-  const remainingLetters = {};
+  markCorrectOnes(row, targetWord);
 
-  markAbsentOnes(row);
-
-  markCorrectOnes(row, targetWord, remainingLetters);
+  const remainingLetters = getRemainingLetters(row, targetWord);
 
   markMispelledOnes(row, remainingLetters);
+  markAbsentOnes(row);
 };
 
 const createMessageBox = (width, height, screen) => ({
@@ -203,7 +212,7 @@ const createMessageBox = (width, height, screen) => ({
 
 const getMessage = (hasPlayerWon, targetWord) => {
   if (hasPlayerWon) {
-    return "You Win!";
+    return "You Won!";
   }
 
   return `You Lost!\nThe answer was ${targetWord}`;
