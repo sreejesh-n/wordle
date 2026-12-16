@@ -1,23 +1,23 @@
 const r = require("raylib");
 const { calcOffset, getRandomValue } = require("./geometry");
 
-const initializeGrid = (grid) => {
-  const data = [];
+const createEmptyGrid = (gridConfig) => {
+  const gridRows = [];
 
-  for (let row = 0; row < grid.rows; row++) {
-    const rowData = [];
+  for (let row = 0; row < gridConfig.rows; row++) {
+    const rowCells = [];
 
-    for (let col = 0; col < grid.cols; col++) {
-      rowData.push({ letter: "", state: "empty" });
+    for (let col = 0; col < gridConfig.cols; col++) {
+      rowCells.push({ letter: "", state: "empty" });
     }
 
-    data.push(rowData);
+    gridRows.push(rowCells);
   }
 
-  return data;
+  return gridRows;
 };
 
-const getRandomWord = () => {
+const selectRandomWord = () => {
   const words = [
     "CRANE",
     "BLINK",
@@ -38,37 +38,38 @@ const getRandomWord = () => {
 };
 
 const initializeGame = (screen) => {
-  const gridData = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
+  const gameFontStyle = r.LoadFontEx(
+    "/Users/sreejeshn/workspace/wordle/assets/fonts/LibreFranklin-Bold.ttf",
+    160,
+    0,
+    0,
+  );
+  const gridConfig = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
   const offset = {
     x: calcOffset(
       screen.width,
-      gridData.cols * (gridData.cellSize + gridData.gap),
+      gridConfig.cols * (gridConfig.cellSize + gridConfig.gap),
     ),
     y: calcOffset(
       screen.height,
-      gridData.rows * (gridData.cellSize + gridData.gap),
+      gridConfig.rows * (gridConfig.cellSize + gridConfig.gap),
     ),
   };
 
   return {
     screen,
-    grid: { config: initializeGrid(gridData), data: gridData, offset },
+    grid: { cells: createEmptyGrid(gridConfig), config: gridConfig, offset },
     inputBuffer: [],
     targetWord: "CHESS",
     game: { isOver: false, hasPlayerWon: false, attempt: 0, maxAttempts: 6 },
     font: {
-      style: r.LoadFontEx(
-        "/Users/sreejeshn/workspace/wordle/assets/fonts/LibreFranklin-Bold.ttf",
-        160,
-        0,
-        0,
-      ),
+      style: gameFontStyle,
       size: 60,
     },
   };
 };
 
-const getFontColor = (state) => (state === "empty" ? r.BLACK : r.WHITE);
+const getTextColor = (state) => (state === "empty" ? r.BLACK : r.WHITE);
 
 const getCellBgColor = (state) => {
   switch (state) {
@@ -85,7 +86,7 @@ const getCellBgColor = (state) => {
 
 const drawCell = (rec, cellConfig, font) => {
   const { letter, state } = cellConfig;
-  const fontColor = getFontColor(state);
+  const textColor = getTextColor(state);
   const cellBgColor = getCellBgColor(state);
   const textSize = r.MeasureTextEx(font.style, letter, font.size, 0);
   const textPos = {
@@ -94,15 +95,15 @@ const drawCell = (rec, cellConfig, font) => {
   };
 
   r.DrawRectangleRounded(rec, 0.08, 360, cellBgColor);
-  r.DrawTextEx(font.style, letter, textPos, font.size, 0, fontColor);
+  r.DrawTextEx(font.style, letter, textPos, font.size, 0, textColor);
 };
 
-const drawWordGrid = (gridConfig, gridData, pos, font) => {
-  const { cellSize, rows, cols, gap } = gridData;
+const drawWordGrid = (gridCells, gridConfig, pos, font) => {
+  const { cellSize, rows, cols, gap } = gridConfig;
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const cellConfig = gridConfig[row][col];
+      const cellConfig = gridCells[row][col];
       const rec = {
         x: pos.x + col * (cellSize + gap),
         y: pos.y + row * (cellSize + gap),
@@ -115,129 +116,145 @@ const drawWordGrid = (gridConfig, gridData, pos, font) => {
   }
 };
 
-const isLetter = (key) => key >= 65 && key <= 90;
-
-const isValidInput = (input, targetWord) => input.length < targetWord.length;
-
 const toChar = (key) => String.fromCharCode(key);
-
-const addInputToGrid = (input, gridConfig, attempt) => {
-  for (const index in input) {
-    gridConfig[attempt][index].letter = input[index];
-  }
-
-  return gridConfig;
-};
-
-const hasSubmitted = (key, input, targetWord) =>
-  key === 257 && input.length === targetWord.length;
-
-const getLetterFreequencies = (str = "") => {
-  const freequency = {};
-
-  for (const letter of str) {
-    freequency[letter] = (freequency[letter] || 0) + 1;
-  }
-
-  return freequency;
-};
-
-const validateRow = (row, targetWord) => {
-  const guessWord = row.reduce((str, cell) => str + cell.letter, "");
-  const guessWordFreequency = getLetterFreequencies(guessWord);
-  const targetWordFreequency = getLetterFreequencies(targetWord);
-
-  for (let index = 0; index < row.length; index++) {
-    row[index].state = "absent";
-
-    if (guessWord[index] === targetWord[index]) {
-      row[index].state = "correct";
-    } else if (targetWord.includes(guessWord[index])) {
-      if (
-        guessWordFreequency[guessWord[index]] <=
-        targetWordFreequency[guessWord[index]]
-      ) {
-        row[index].state = "present";
-      }
-    }
-
-    guessWordFreequency[guessWord[index]] -= 1;
-    console.log({
-      gf: guessWordFreequency,
-      tf: targetWordFreequency,
-    });
-  }
-
-  return row;
-};
-
-const drawGameResult = (hasPlayerWon) => {
-  //   r.DrawRectangle();
-};
 
 const isBackspace = (key) => key === 259;
 
-const isCorrectGuess = (input, targetWord) => {
-  const guess = input.reduce((str, cell) => str + cell.letter, "");
+const handleBackspace = (input, currentRow) => {
+  const lastIndex = input.length - 1;
+
+  if (lastIndex < 0) {
+    return;
+  }
+
+  input.pop();
+  currentRow[lastIndex].letter = "";
+};
+
+const isLetter = (key) => key >= 65 && key <= 90;
+
+const handleLetter = (input, key) => input.push(toChar(key));
+
+const canAcceptLetter = (input, targetWord) => input.length < targetWord.length;
+
+const isSubmit = (key) => key === 257;
+
+const canSubmitGuess = (input, targetWord) =>
+  input.length === targetWord.length;
+
+const hasReachedMaxAttempts = (game) => game.attempt >= game.maxAttempts;
+
+const addInputToGrid = (input, gridCells, attempt) => {
+  input.forEach((letter, index) => (gridCells[attempt][index].letter = letter));
+};
+
+const markCorrectOnes = (row, targetWord, frequencyMap) => {
+  for (let i = 0; i < row.length; i++) {
+    const cell = row[i];
+
+    if (cell.letter === targetWord[i]) {
+      cell.state = "correct";
+    } else {
+      frequencyMap[targetWord[i]] = (frequencyMap[targetWord[i]] || 0) + 1;
+    }
+  }
+};
+
+const isLetterPresent = (cell, frequencyMap) =>
+  cell.state !== "correct" && frequencyMap[cell.letter] > 0;
+
+const markMispelledOnes = (row, frequencyMap) => {
+  for (let i = 0; i < row.length; i++) {
+    const cell = row[i];
+
+    if (isLetterPresent(cell, frequencyMap)) {
+      cell.state = "present";
+      frequencyMap[cell.letter]--;
+    }
+  }
+};
+
+const markAbsentOnes = (row) => row.forEach((cell) => (cell.state = "absent"));
+
+const validateRow = (row, targetWord) => {
+  const remainingLetters = {};
+
+  markAbsentOnes(row);
+
+  markCorrectOnes(row, targetWord, remainingLetters);
+
+  markMispelledOnes(row, remainingLetters);
+};
+
+const drawGameResult = (hasPlayerWon, screen) => {
+  const bgColor = { r: 0, g: 0, b: 0, a: 120 };
+  const messageBoxSize = { width: 400, height: 400 };
+  const messageBoxPos = {
+    x: calcOffset(screen.width, messageBoxSize.width),
+    y: calcOffset(screen.height, messageBoxSize.height),
+  };
+
+  r.DrawRectangle(0, 0, screen.width, screen.height, bgColor);
+  r.DrawRectangle(
+    messageBoxPos.x,
+    messageBoxPos.y,
+    messageBoxSize.width,
+    messageBoxSize.height,
+    r.WHITE,
+  );
+};
+
+const isWinningGuess = (input, targetWord) => {
+  const guess = input.join("");
 
   return guess === targetWord;
 };
 
-const handleWin = (game) => {
+const endGameWithWin = (game) => {
   game.hasPlayerWon = true;
   game.isOver = true;
-
-  drawGameResult(game.hasPlayerWon);
 };
 
-const handleLose = (game) => {
+const endGameWithLoss = (game) => {
   game.isOver = true;
-  drawGameResult(game.hasPlayerWon);
 };
 
-const hasReachedMaxAttempts = (game) => game.attempt === game.maxAttempts;
+const handleSubmit = (input, currentRow, targetWord, game) => {
+  validateRow(currentRow, targetWord);
 
-const handleBackspace = (input, activeRow) => {
-  input.pop();
-  activeRow[input.length].letter = "";
-};
-
-const handleLetter = (input, key) => input.push(toChar(key));
-
-const handleSubmit = (input, activeRow, targetWord, game) => {
-  validateRow(activeRow, targetWord);
-
-  if (isCorrectGuess(input, targetWord)) {
-    handleWin(game);
+  if (isWinningGuess(input, targetWord)) {
+    endGameWithWin(game);
   }
 
   input.splice(0);
   game.attempt++;
 };
-const handleInput = (world, key) => {
+
+const handleKeyPress = (world, key) => {
   const { targetWord, inputBuffer, grid, game } = world;
-  const activeRow = grid.config[game.attempt];
+  const currentRow = grid.cells[game.attempt];
 
   if (isBackspace(key)) {
-    handleBackspace(inputBuffer, activeRow);
+    handleBackspace(inputBuffer, currentRow);
   }
 
-  if (isLetter(key) && isValidInput(inputBuffer, targetWord)) {
+  if (isLetter(key) && canAcceptLetter(inputBuffer, targetWord)) {
     handleLetter(inputBuffer, key);
-    addInputToGrid(inputBuffer, grid.config, game.attempt);
+    addInputToGrid(inputBuffer, grid.cells, game.attempt);
   }
 
-  if (hasSubmitted(key, inputBuffer, targetWord)) {
-    handleSubmit(inputBuffer, activeRow, targetWord, game);
+  if (isSubmit(key) && canSubmitGuess(inputBuffer, targetWord)) {
+    handleSubmit(inputBuffer, currentRow, targetWord, game);
   }
 
   if (hasReachedMaxAttempts(game)) {
-    handleLose(game);
+    endGameWithLoss(game);
   }
 };
 
 module.exports = {
   initializeGame,
   drawWordGrid,
-  handleInput,
+  handleKeyPress,
+  drawGameResult,
 };

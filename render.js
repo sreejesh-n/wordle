@@ -20,15 +20,14 @@ const setup = () => {
 };
 
 const update = (world) => {
-  const { game } = world;
-  if (game.isOver) {
+  if (world.game.isOver) {
     return;
   }
 
   const keyPressed = r.GetKeyPressed();
 
   if (keyPressed) {
-    gm.handleInput(world, keyPressed);
+    gm.handleKeyPress(world, keyPressed);
   }
 };
 
@@ -36,9 +35,13 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { grid, font } = world;
+  const { grid, font, game, screen } = world;
 
-  gm.drawWordGrid(grid.config, grid.data, grid.offset, font);
+  gm.drawWordGrid(grid.cells, grid.config, grid.offset, font);
+
+  if (game.hasPlayerWon) {
+    gm.drawGameResult(game.hasPlayerWon, screen);
+  }
 
   r.EndDrawing();
 };
