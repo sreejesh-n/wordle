@@ -151,16 +151,14 @@ const canSubmitGuess = (input, targetWord) =>
 
 const hasReachedMaxAttempts = (game) => game.attempt >= game.maxAttempts;
 
-const addInputToGrid = (input, currentRow) => {
+const addInputToGrid = (input, currentRow) =>
   input.forEach((letter, index) => (currentRow[index].letter = letter));
-};
 
-const markCorrectLetters = (row, targetWord) => {
+const markCorrectLetters = (row, targetWord) =>
   row.forEach(
     (cell, index) =>
       (cell.state = cell.letter === targetWord[index] ? "correct" : cell.state),
   );
-};
 
 const isLetterPresent = (cell, frequencyMap) =>
   cell.state !== "correct" && frequencyMap[cell.letter] > 0;
@@ -181,8 +179,8 @@ const markAbsentLetters = (row) =>
     (cell) => (cell.state = cell.state === "empty" ? "absent" : cell.state),
   );
 
-const getRemainingLetters = (row, targetWord) => {
-  return row.reduce((frequencyMap, cell, index) => {
+const getRemainingLetters = (row, targetWord) =>
+  row.reduce((frequencyMap, cell, index) => {
     if (cell.state !== "correct") {
       const letter = targetWord[index];
 
@@ -191,7 +189,6 @@ const getRemainingLetters = (row, targetWord) => {
 
     return frequencyMap;
   }, {});
-};
 
 const validateRow = (row, targetWord) => {
   markCorrectLetters(row, targetWord);
