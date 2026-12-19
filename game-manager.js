@@ -45,16 +45,16 @@ const getFontStyle = () =>
     0,
   );
 
-const calcGridOffset = (gridConfig, screen) => ({
-  x: calcOffset(
-    screen.width,
-    gridConfig.cols * (gridConfig.cellSize + gridConfig.gap),
-  ),
-  y: calcOffset(
-    screen.height,
-    gridConfig.rows * (gridConfig.cellSize + gridConfig.gap),
-  ),
-});
+const calcGridOffset = (gridConfig, screen) => {
+  const { rows, cols, cellSize, gap } = gridConfig;
+  const gridWidth = cols * cellSize + (cols - 1) * gap;
+  const gridHeight = rows * cellSize + (rows - 1) * gap;
+
+  return {
+    x: calcOffset(screen.width, gridWidth),
+    y: calcOffset(screen.height, gridHeight),
+  };
+};
 
 const initializeGame = (screen) => {
   const gridConfig = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
@@ -121,6 +121,22 @@ const drawWordGrid = (gridCells, gridConfig, pos, font) => {
       drawCell(rec, cellConfig, font);
     }
   }
+};
+
+const drawCurrentLetterBorder = (row, col, grid) => {
+  if (col < 0) {
+    return;
+  }
+
+  const { offset, config } = grid;
+  const rec = {
+    x: offset.x + col * (config.cellSize + config.gap),
+    y: offset.y + row * (config.cellSize + config.gap),
+    width: config.cellSize,
+    height: config.cellSize,
+  };
+
+  r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
 
 const toChar = (key) => String.fromCharCode(key);
@@ -270,4 +286,5 @@ module.exports = {
   drawWordGrid,
   handleKeyPress,
   drawGameResult,
+  drawCurrentLetterBorder,
 };

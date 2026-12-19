@@ -6,7 +6,7 @@ const running = () => {
 };
 
 const setup = () => {
-  const screen = { width: 1280, height: 720 };
+  const screen = { width: 720, height: 900 };
   const title = "Wordle";
   const FPS = 60;
 
@@ -35,9 +35,10 @@ const draw = (world) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { grid, font, game, screen, targetWord } = world;
+  const { grid, font, game, screen, targetWord, inputBuffer } = world;
 
   gm.drawWordGrid(grid.cells, grid.config, grid.offset, font);
+  gm.drawCurrentLetterBorder(game.attempt, inputBuffer.length - 1, grid);
 
   if (game.isOver) {
     gm.drawGameResult(game.hasPlayerWon, targetWord, screen);
