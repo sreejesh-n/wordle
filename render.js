@@ -1,5 +1,5 @@
 const r = require("raylib");
-const gm = require("./game-manager");
+const { createGame } = require("./game-manager");
 
 const running = () => {
   return !r.WindowShouldClose();
@@ -14,41 +14,28 @@ const setup = () => {
   r.InitWindow(screen.width, screen.height, title);
   r.SetTargetFPS(FPS);
 
-  const game = gm.initializeGame(screen);
+  const game = createGame(screen);
 
   return game;
 };
 
-const update = (world) => {
-  if (world.game.isOver) {
-    return;
-  }
-
+const update = (game) => {
   const keyPressed = r.GetKeyPressed();
 
-  if (keyPressed) {
-    gm.handleKeyPress(world, keyPressed);
-  }
+  game.update(keyPressed);
 };
 
-const draw = (world) => {
+const draw = (game) => {
   r.BeginDrawing();
   r.ClearBackground(r.LIGHTGRAY);
 
-  const { grid, font, game, screen, targetWord, inputBuffer } = world;
-
-  gm.drawWordGrid(grid.cells, grid.config, grid.offset, font);
-  gm.drawCurrentLetterBorder(game.attempt, inputBuffer.length - 1, grid);
-
-  if (game.isOver) {
-    gm.drawGameResult(game.hasPlayerWon, targetWord, screen);
-  }
+  game.draw();
 
   r.EndDrawing();
 };
 
-const teardown = (world) => {
-  r.UnloadFont(world.font.style);
+const teardown = (game) => {
+  game.unloadFont();
   r.CloseWindow();
 };
 
