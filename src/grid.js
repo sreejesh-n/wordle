@@ -67,7 +67,7 @@ const drawCell = (rec, config, font) => {
   r.DrawTextEx(font, letter, textPos, 60, 0, textColor);
 };
 
-const getCellRect = (row, col, gridPos, gridConfig) => {
+const getCellRec = (row, col, gridPos, gridConfig) => {
   const { cellSize, gap } = gridConfig;
   const spacing = cellSize + gap;
 
@@ -83,7 +83,7 @@ const drawGrid = (cells, config, pos, font) => {
   for (let row = 0; row < config.rows; row++) {
     for (let col = 0; col < config.cols; col++) {
       const cellConfig = cells[row][col];
-      const rec = getCellRect(row, col, pos, config);
+      const rec = getCellRec(row, col, pos, config);
 
       drawCell(rec, cellConfig, font);
     }
@@ -103,7 +103,7 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
     return;
   }
 
-  const rec = getCellRect(row, activeCol, gridPos, gridConfig);
+  const rec = getCellRec(row, activeCol, gridPos, gridConfig);
 
   r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
