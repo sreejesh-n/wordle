@@ -2,24 +2,24 @@ const r = require("raylib");
 const { calcOffset } = require("./geometry");
 
 const CELL_STATE = {
-  empty: "empty",
-  absent: "absent",
-  present: "present",
-  correct: "correct",
+  EMPTY: "empty",
+  ABSENT: "absent",
+  PRESENT: "present",
+  CORRECT: "correct",
 };
 
 const getTextColor = (state) =>
-  state === CELL_STATE.empty ? r.BLACK : r.WHITE;
+  state === CELL_STATE.EMPTY ? r.BLACK : r.WHITE;
 
 const getCellBgColor = (state) => {
   switch (state) {
-    case CELL_STATE.absent:
+    case CELL_STATE.ABSENT:
       return r.DARKGRAY;
 
-    case CELL_STATE.present:
+    case CELL_STATE.PRESENT:
       return r.ORANGE;
 
-    case CELL_STATE.correct:
+    case CELL_STATE.CORRECT:
       return r.GREEN;
   }
 
@@ -33,7 +33,7 @@ const createEmptyCells = (gridConfig) => {
     const rowCells = [];
 
     for (let col = 0; col < gridConfig.cols; col++) {
-      rowCells.push({ letter: "", state: CELL_STATE.empty });
+      rowCells.push({ letter: "", state: CELL_STATE.EMPTY });
     }
 
     gridRows.push(rowCells);
@@ -67,42 +67,43 @@ const drawCell = (rec, config, font) => {
   r.DrawTextEx(font, letter, textPos, 60, 0, textColor);
 };
 
-const drawGrid = (cells, config, pos, font) => {
-  const { cellSize, rows, cols, gap } = config;
+const getCellRect = (row, col, gridPos, gridConfig) => {
+  const { cellSize, gap } = gridConfig;
+  const spacing = cellSize + gap;
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
+  return {
+    x: gridPos.x + col * spacing,
+    y: gridPos.y + row * spacing,
+    width: cellSize,
+    height: cellSize,
+  };
+};
+
+const drawGrid = (cells, config, pos, font) => {
+  for (let row = 0; row < config.rows; row++) {
+    for (let col = 0; col < config.cols; col++) {
       const cellConfig = cells[row][col];
-      const rec = {
-        x: pos.x + col * (cellSize + gap),
-        y: pos.y + row * (cellSize + gap),
-        width: cellSize,
-        height: cellSize,
-      };
+      const rec = getCellRect(row, col, pos, config);
 
       drawCell(rec, cellConfig, font);
     }
   }
 };
 
-const getActiveColumnIndex = (activeRow) =>
-  activeRow.reduce((str, cell) => str + cell.letter, "").length - 1;
+const getRow = (cells, row) => cells[row] ?? [];
 
-const drawCurrentLetterBorder = (cells, gridConfig, gridPos, attempt) => {
-  const activeRow = cells[attempt];
-  const activeColIndex = getActiveColumnIndex(activeRow);
-  console.log(attempt);
+const getActiveColumn = (activeRow) =>
+  activeRow.filter((cell) => cell.letter !== "").length - 1;
 
-  if (activeColIndex < 0) {
+const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
+  const activeRowElements = getRow(cells, row);
+  const activeCol = getActiveColumn(activeRowElements);
+
+  if (activeCol < 0) {
     return;
   }
 
-  const rec = {
-    x: gridPos.x + activeColIndex * (gridConfig.cellSize + gridConfig.gap),
-    y: gridPos.y + attempt * (gridConfig.cellSize + gridConfig.gap),
-    width: gridConfig.cellSize,
-    height: gridConfig.cellSize,
-  };
+  const rec = getCellRect(row, activeCol, gridPos, gridConfig);
 
   r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
@@ -117,8 +118,15 @@ const createGrid = (screen, gameState, font) => {
       drawGrid(cells, gridConfig, gridPos, font);
       drawCurrentLetterBorder(cells, gridConfig, gridPos, gameState.attempt);
     },
+    setRowWord: function (word) {
+      word.forEach((letter, index) => {
+        const cell = cells[gameState.attempt][index];
+
+        cell.letter = letter;
+      });
+    },
     getRow: function (row) {
-      return cells[row] === undefined ? [] : cells[row];
+      return getRow(cells, row);
     },
   };
 };

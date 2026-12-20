@@ -185,7 +185,7 @@ const createGame = (screen) => {
 
       if (isLetter(keyPressed) && canAcceptLetter(inputBuffer, targetWord)) {
         handleLetter(inputBuffer, keyPressed);
-        addInputToGrid(inputBuffer, currentRow);
+        grid.setRowWord(inputBuffer);
       }
 
       if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
