@@ -108,6 +108,41 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
   r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
 
+const markCorrectLetters = (row, targetWord) =>
+  row.forEach((cell, index) => {
+    cell.state = cell.letter === targetWord[index] ? "correct" : cell.state;
+  });
+
+const getRemainingLetters = (row, targetWord) =>
+  row.reduce((frequencyMap, cell, index) => {
+    if (cell.state !== "correct") {
+      const letter = targetWord[index];
+
+      frequencyMap[letter] = (frequencyMap[letter] || 0) + 1;
+    }
+
+    return frequencyMap;
+  }, {});
+
+const markAbsentLetters = (row) =>
+  row.forEach((cell) => {
+    cell.state = cell.state === "empty" ? "absent" : cell.state;
+  });
+
+const isLetterPresent = (cell, frequencyMap) =>
+  cell.state !== "correct" && frequencyMap[cell.letter] > 0;
+
+const markMisplacedLetters = (row, targetWord) => {
+  const frequencyMap = getRemainingLetters(row, targetWord);
+
+  row.forEach((cell) => {
+    if (isLetterPresent(cell, frequencyMap)) {
+      cell.state = "present";
+      frequencyMap[cell.letter]--;
+    }
+  });
+};
+
 const createGrid = (screen, gameState, font) => {
   const gridConfig = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
   const cells = createEmptyCells(gridConfig);
@@ -125,8 +160,22 @@ const createGrid = (screen, gameState, font) => {
         cell.letter = letter;
       });
     },
-    getRow: function (row) {
-      return getRow(cells, row);
+    clearCell: function () {
+      const activeRow = cells[gameState.attempt];
+      const activeCol = getActiveColumn(activeRow);
+
+      if (activeCol < 0) {
+        return;
+      }
+
+      activeRow[activeCol].letter = "";
+    },
+    validateRow: function (targetWord) {
+      const activeRow = cells[gameState.attempt];
+
+      markCorrectLetters(activeRow, targetWord);
+      markMisplacedLetters(activeRow, targetWord);
+      markAbsentLetters(activeRow);
     },
   };
 };

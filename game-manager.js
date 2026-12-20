@@ -14,7 +14,6 @@ const selectRandomWord = () => {
     "CHESS",
     "CLOUD",
     "DREAM",
-    "DREAM",
   ];
   const randomIndex = Math.floor(getRandomValue(0, words.length));
 
@@ -26,17 +25,6 @@ const selectRandomWord = () => {
 const toChar = (key) => String.fromCharCode(key);
 
 const isBackspace = (key) => key === r.KEY_BACKSPACE;
-
-const handleBackspace = (input, currentRow) => {
-  const lastIndex = input.length - 1;
-
-  if (lastIndex < 0) {
-    return;
-  }
-
-  input.pop();
-  currentRow[lastIndex].letter = "";
-};
 
 const isLetter = (key) => key >= r.KEY_A && key <= r.KEY_Z;
 
@@ -50,52 +38,6 @@ const canSubmitGuess = (input, targetWord) =>
   input.length === targetWord.length;
 
 const hasReachedMaxAttempts = (state) => state.attempt >= state.maxAttempts;
-
-const addInputToGrid = (input, currentRow) =>
-  input.forEach((letter, index) => {
-    currentRow[index].letter = letter;
-  });
-
-const markCorrectLetters = (row, targetWord) =>
-  row.forEach((cell, index) => {
-    cell.state = cell.letter === targetWord[index] ? "correct" : cell.state;
-  });
-
-const isLetterPresent = (cell, frequencyMap) =>
-  cell.state !== "correct" && frequencyMap[cell.letter] > 0;
-
-const markMisplacedLetters = (row, targetWord) => {
-  const frequencyMap = getRemainingLetters(row, targetWord);
-
-  row.forEach((cell) => {
-    if (isLetterPresent(cell, frequencyMap)) {
-      cell.state = "present";
-      frequencyMap[cell.letter]--;
-    }
-  });
-};
-
-const markAbsentLetters = (row) =>
-  row.forEach((cell) => {
-    cell.state = cell.state === "empty" ? "absent" : cell.state;
-  });
-
-const getRemainingLetters = (row, targetWord) =>
-  row.reduce((frequencyMap, cell, index) => {
-    if (cell.state !== "correct") {
-      const letter = targetWord[index];
-
-      frequencyMap[letter] = (frequencyMap[letter] || 0) + 1;
-    }
-
-    return frequencyMap;
-  }, {});
-
-const validateRow = (row, targetWord) => {
-  markCorrectLetters(row, targetWord);
-  markMisplacedLetters(row, targetWord);
-  markAbsentLetters(row);
-};
 
 const createMessageBox = (width, height, screen) => ({
   x: calcOffset(screen.width, width),
@@ -133,9 +75,7 @@ const endGameWithLoss = (state) => {
   state.isOver = true;
 };
 
-const handleSubmit = (input, currentRow, targetWord, state) => {
-  validateRow(currentRow, targetWord);
-
+const handleSubmit = (input, targetWord, state) => {
   if (isWinningGuess(input, targetWord)) {
     endGameWithWin(state);
   }
@@ -177,10 +117,9 @@ const createGame = (screen) => {
         return;
       }
 
-      const currentRow = grid.getRow(state.attempt);
-
       if (isBackspace(keyPressed)) {
-        handleBackspace(inputBuffer, currentRow);
+        inputBuffer.pop();
+        grid.clearCell();
       }
 
       if (isLetter(keyPressed) && canAcceptLetter(inputBuffer, targetWord)) {
@@ -189,7 +128,8 @@ const createGame = (screen) => {
       }
 
       if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
-        handleSubmit(inputBuffer, currentRow, targetWord, state);
+        grid.validateRow(targetWord);
+        handleSubmit(inputBuffer, targetWord, state);
       }
 
       if (hasReachedMaxAttempts(state)) {
