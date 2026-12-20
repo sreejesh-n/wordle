@@ -1,4 +1,4 @@
-const { setup, running, update, draw, teardown } = require("./render");
+const { setup, running, update, draw, teardown } = require("./src/render");
 
 const loop = (world) => {
   while (running()) {
