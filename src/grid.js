@@ -108,14 +108,17 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
   r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
 
+const isStateCorrect = (state) => state === CELL_STATE.CORRECT;
+
 const markCorrectLetters = (row, targetWord) =>
   row.forEach((cell, index) => {
-    cell.state = cell.letter === targetWord[index] ? "correct" : cell.state;
+    cell.state =
+      cell.letter === targetWord[index] ? CELL_STATE.CORRECT : cell.state;
   });
 
 const getRemainingLetters = (row, targetWord) =>
   row.reduce((frequencyMap, cell, index) => {
-    if (cell.state !== "correct") {
+    if (!isStateCorrect(cell.state)) {
       const letter = targetWord[index];
 
       frequencyMap[letter] = (frequencyMap[letter] || 0) + 1;
@@ -126,18 +129,19 @@ const getRemainingLetters = (row, targetWord) =>
 
 const markAbsentLetters = (row) =>
   row.forEach((cell) => {
-    cell.state = cell.state === "empty" ? "absent" : cell.state;
+    cell.state =
+      cell.state === CELL_STATE.EMPTY ? CELL_STATE.ABSENT : cell.state;
   });
 
 const isLetterPresent = (cell, frequencyMap) =>
-  cell.state !== "correct" && frequencyMap[cell.letter] > 0;
+  !isStateCorrect(cell.state) && frequencyMap[cell.letter] > 0;
 
 const markMisplacedLetters = (row, targetWord) => {
   const frequencyMap = getRemainingLetters(row, targetWord);
 
   row.forEach((cell) => {
     if (isLetterPresent(cell, frequencyMap)) {
-      cell.state = "present";
+      cell.state = CELL_STATE.PRESENT;
       frequencyMap[cell.letter]--;
     }
   });
