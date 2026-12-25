@@ -42,7 +42,7 @@ const createEmptyCells = (gridConfig) => {
   return gridRows;
 };
 
-const calcGridPosition = (gridConfig, screen) => {
+const calcGridOffset = (gridConfig, screen) => {
   const { rows, cols, cellSize, gap } = gridConfig;
   const gridWidth = cols * cellSize + (cols - 1) * gap;
   const gridHeight = rows * cellSize + (rows - 1) * gap;
@@ -53,37 +53,37 @@ const calcGridPosition = (gridConfig, screen) => {
   };
 };
 
-const drawCell = (rec, config, font) => {
+const drawCell = (cell, config, font) => {
   const { letter, state } = config;
   const textColor = getTextColor(state);
   const cellBgColor = getCellBgColor(state);
   const textSize = r.MeasureTextEx(font, letter, 60, 0);
   const textPos = {
-    x: rec.x + calcOffset(rec.width, textSize.x),
-    y: rec.y + calcOffset(rec.height, textSize.y),
+    x: cell.x + calcOffset(cell.width, textSize.x),
+    y: cell.y + calcOffset(cell.height, textSize.y),
   };
 
-  r.DrawRectangleRounded(rec, 0.08, 360, cellBgColor);
+  r.DrawRectangleRounded(cell, 0.08, 360, cellBgColor);
   r.DrawTextEx(font, letter, textPos, 60, 0, textColor);
 };
 
-const getCellRec = (row, col, gridPos, gridConfig) => {
+const getCellRec = (row, col, gridOffset, gridConfig) => {
   const { cellSize, gap } = gridConfig;
   const spacing = cellSize + gap;
 
   return {
-    x: gridPos.x + col * spacing,
-    y: gridPos.y + row * spacing,
+    x: gridOffset.x + col * spacing,
+    y: gridOffset.y + row * spacing,
     width: cellSize,
     height: cellSize,
   };
 };
 
-const drawGrid = (cells, config, pos, font) => {
+const drawGrid = (cells, config, offset, font) => {
   for (let row = 0; row < config.rows; row++) {
     for (let col = 0; col < config.cols; col++) {
       const cellConfig = cells[row][col];
-      const rec = getCellRec(row, col, pos, config);
+      const rec = getCellRec(row, col, offset, config);
 
       drawCell(rec, cellConfig, font);
     }
@@ -95,7 +95,7 @@ const getRow = (cells, row) => cells[row] ?? [];
 const getActiveColumn = (activeRow) =>
   activeRow.filter((cell) => cell.letter !== "").length - 1;
 
-const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
+const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row) => {
   const activeRowElements = getRow(cells, row);
   const activeCol = getActiveColumn(activeRowElements);
 
@@ -103,7 +103,7 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridPos, row) => {
     return;
   }
 
-  const rec = getCellRec(row, activeCol, gridPos, gridConfig);
+  const rec = getCellRec(row, activeCol, gridOffset, gridConfig);
 
   r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
 };
@@ -148,21 +148,27 @@ const markMisplacedLetters = (row, targetWord) => {
 };
 
 const createGrid = (screen, gameState, font) => {
-  const gridConfig = { rows: 6, cols: 5, cellSize: 80, gap: 5 };
+  const minScreenSize = Math.min(screen.height, screen.width);
+  const gridConfig = {
+    rows: 6,
+    cols: 5,
+    cellSize: minScreenSize * 0.11,
+    gap: 5,
+  };
   const cells = createEmptyCells(gridConfig);
-  const gridPos = calcGridPosition(gridConfig, screen);
+  const gridOffset = calcGridOffset(gridConfig, screen);
 
   return {
     draw: function () {
-      drawGrid(cells, gridConfig, gridPos, font);
-      drawCurrentLetterBorder(cells, gridConfig, gridPos, gameState.attempt);
+      drawGrid(cells, gridConfig, gridOffset, font);
+      drawCurrentLetterBorder(cells, gridConfig, gridOffset, gameState.attempt);
     },
     setRowWord: function (word) {
-      word.forEach((letter, index) => {
+      for (const index in word) {
         const cell = cells[gameState.attempt][index];
 
-        cell.letter = letter;
-      });
+        cell.letter = word[index];
+      }
     },
     clearCell: function () {
       const activeRow = cells[gameState.attempt];
@@ -174,7 +180,7 @@ const createGrid = (screen, gameState, font) => {
 
       activeRow[activeCol].letter = "";
     },
-    validateRow: function (targetWord) {
+    validateWord: function (targetWord) {
       const activeRow = cells[gameState.attempt];
 
       markCorrectLetters(activeRow, targetWord);

@@ -128,7 +128,7 @@ const createGame = (screen) => {
       }
 
       if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
-        grid.validateRow(targetWord);
+        grid.validateWord(targetWord);
         handleSubmit(inputBuffer, targetWord, state);
       }
 
