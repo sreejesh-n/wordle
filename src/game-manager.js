@@ -28,14 +28,13 @@ const isBackspace = (key) => key === r.KEY_BACKSPACE;
 
 const isLetter = (key) => key >= r.KEY_A && key <= r.KEY_Z;
 
-const handleLetter = (input, key) => input.push(toChar(key));
+const canAddLetter = (currentGuess, targetWord) =>
+  currentGuess.length < targetWord.length;
 
-const canAcceptLetter = (input, targetWord) => input.length < targetWord.length;
+const isEnter = (key) => key === r.KEY_ENTER;
 
-const isSubmit = (key) => key === r.KEY_ENTER;
-
-const canSubmitGuess = (input, targetWord) =>
-  input.length === targetWord.length;
+const isGuessComplete = (currentGuess, targetWord) =>
+  currentGuess.length === targetWord.length;
 
 const hasReachedMaxAttempts = (state) => state.attempt >= state.maxAttempts;
 
@@ -64,7 +63,8 @@ const drawGameResult = (hasPlayerWon, targetWord, screen) => {
   r.DrawText(message, messageBox.x + 10, messageBox.y + 10, 30, r.BLACK);
 };
 
-const isWinningGuess = (input, targetWord) => input.join("") === targetWord;
+const isCorrectGuess = (currentGuess, targetWord) =>
+  currentGuess === targetWord;
 
 const endGameWithWin = (state) => {
   state.hasPlayerWon = true;
@@ -75,22 +75,21 @@ const endGameWithLoss = (state) => {
   state.isOver = true;
 };
 
-const handleSubmit = (input, targetWord, state) => {
-  if (isWinningGuess(input, targetWord)) {
+const submitGuess = (currentGuess, targetWord, state) => {
+  state.attempt++;
+
+  if (isCorrectGuess(currentGuess, targetWord)) {
     endGameWithWin(state);
+    return;
   }
 
-  input.splice(0);
-  state.attempt++;
+  if (hasReachedMaxAttempts(state)) {
+    endGameWithLoss(state);
+  }
 };
 
 const getFontStyle = () =>
-  r.LoadFontEx(
-    "/Users/sreejeshn/workspace/wordle/assets/fonts/LibreFranklin-Bold.ttf",
-    160,
-    0,
-    0,
-  );
+  r.LoadFontEx("./assets/fonts/LibreFranklin-Bold.ttf", 160, 0, 0);
 
 const createGame = (screen) => {
   const state = {
@@ -101,7 +100,6 @@ const createGame = (screen) => {
   };
   const font = getFontStyle();
   const grid = createGrid(screen, state, font);
-  const inputBuffer = [];
   const targetWord = selectRandomWord();
 
   return {
@@ -117,23 +115,19 @@ const createGame = (screen) => {
         return;
       }
 
+      const currentGuess = grid.getCurrentGuess();
+
       if (isBackspace(keyPressed)) {
-        inputBuffer.pop();
-        grid.clearCell();
+        grid.clearLetter();
       }
 
-      if (isLetter(keyPressed) && canAcceptLetter(inputBuffer, targetWord)) {
-        handleLetter(inputBuffer, keyPressed);
-        grid.setRowWord(inputBuffer);
+      if (isLetter(keyPressed) && canAddLetter(currentGuess, targetWord)) {
+        grid.addLetter(toChar(keyPressed));
       }
 
-      if (isSubmit(keyPressed) && canSubmitGuess(inputBuffer, targetWord)) {
+      if (isEnter(keyPressed) && isGuessComplete(currentGuess, targetWord)) {
         grid.validateWord(targetWord);
-        handleSubmit(inputBuffer, targetWord, state);
-      }
-
-      if (hasReachedMaxAttempts(state)) {
-        endGameWithLoss(state);
+        submitGuess(currentGuess, targetWord, state);
       }
     },
     unloadFont: function () {

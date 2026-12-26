@@ -2,10 +2,10 @@ const r = require("raylib");
 const { calcOffset } = require("./geometry");
 
 const CELL_STATE = {
-  EMPTY: "empty",
-  ABSENT: "absent",
-  PRESENT: "present",
-  CORRECT: "correct",
+  EMPTY: "EMPTY",
+  ABSENT: "ABSENT",
+  PRESENT: "PRESENT",
+  CORRECT: "CORRECT",
 };
 
 const getTextColor = (state) =>
@@ -27,19 +27,19 @@ const getCellBgColor = (state) => {
 };
 
 const createEmptyCells = (gridConfig) => {
-  const gridRows = [];
+  const grid = [];
 
-  for (let row = 0; row < gridConfig.rows; row++) {
-    const rowCells = [];
+  for (let rowIndex = 0; rowIndex < gridConfig.rows; rowIndex++) {
+    const row = [];
 
-    for (let col = 0; col < gridConfig.cols; col++) {
-      rowCells.push({ letter: "", state: CELL_STATE.EMPTY });
+    for (let colIndex = 0; colIndex < gridConfig.cols; colIndex++) {
+      row.push({ letter: "", state: CELL_STATE.EMPTY });
     }
 
-    gridRows.push(rowCells);
+    grid.push(row);
   }
 
-  return gridRows;
+  return grid;
 };
 
 const calcGridOffset = (gridConfig, screen) => {
@@ -53,17 +53,17 @@ const calcGridOffset = (gridConfig, screen) => {
   };
 };
 
-const drawCell = (cell, config, font) => {
-  const { letter, state } = config;
+const drawCell = (cellRec, cell, font) => {
+  const { letter, state } = cell;
   const textColor = getTextColor(state);
   const cellBgColor = getCellBgColor(state);
   const textSize = r.MeasureTextEx(font, letter, 60, 0);
   const textPos = {
-    x: cell.x + calcOffset(cell.width, textSize.x),
-    y: cell.y + calcOffset(cell.height, textSize.y),
+    x: cellRec.x + calcOffset(cellRec.width, textSize.x),
+    y: cellRec.y + calcOffset(cellRec.height, textSize.y),
   };
 
-  r.DrawRectangleRounded(cell, 0.08, 360, cellBgColor);
+  r.DrawRectangleRounded(cellRec, 0.08, 360, cellBgColor);
   r.DrawTextEx(font, letter, textPos, 60, 0, textColor);
 };
 
@@ -127,12 +127,6 @@ const getRemainingLetters = (row, targetWord) =>
     return frequencyMap;
   }, {});
 
-const markAbsentLetters = (row) =>
-  row.forEach((cell) => {
-    cell.state =
-      cell.state === CELL_STATE.EMPTY ? CELL_STATE.ABSENT : cell.state;
-  });
-
 const isLetterPresent = (cell, frequencyMap) =>
   !isStateCorrect(cell.state) && frequencyMap[cell.letter] > 0;
 
@@ -145,6 +139,22 @@ const markMisplacedLetters = (row, targetWord) => {
       frequencyMap[cell.letter]--;
     }
   });
+};
+
+const markAbsentLetters = (row) =>
+  row.forEach((cell) => {
+    cell.state =
+      cell.state === CELL_STATE.EMPTY ? CELL_STATE.ABSENT : cell.state;
+  });
+
+const findEmptyCell = (row) => {
+  for (const cell of row) {
+    if (cell.letter === "") {
+      return cell;
+    }
+  }
+
+  return null;
 };
 
 const createGrid = (screen, gameState, font) => {
@@ -163,22 +173,23 @@ const createGrid = (screen, gameState, font) => {
       drawGrid(cells, gridConfig, gridOffset, font);
       drawCurrentLetterBorder(cells, gridConfig, gridOffset, gameState.attempt);
     },
-    setRowWord: function (word) {
-      for (const index in word) {
-        const cell = cells[gameState.attempt][index];
+    addLetter: function (letter) {
+      const activeRow = cells[gameState.attempt];
+      const emptyCell = findEmptyCell(activeRow);
 
-        cell.letter = word[index];
+      if (emptyCell) {
+        emptyCell.letter = letter;
       }
     },
-    clearCell: function () {
+    clearLetter: function () {
       const activeRow = cells[gameState.attempt];
-      const activeCol = getActiveColumn(activeRow);
+      const activeCell = getActiveColumn(activeRow);
 
-      if (activeCol < 0) {
+      if (activeCell < 0) {
         return;
       }
 
-      activeRow[activeCol].letter = "";
+      activeRow[activeCell].letter = "";
     },
     validateWord: function (targetWord) {
       const activeRow = cells[gameState.attempt];
@@ -186,6 +197,11 @@ const createGrid = (screen, gameState, font) => {
       markCorrectLetters(activeRow, targetWord);
       markMisplacedLetters(activeRow, targetWord);
       markAbsentLetters(activeRow);
+    },
+    getCurrentGuess: function () {
+      const activeRow = cells[gameState.attempt];
+
+      return activeRow.map((cell) => cell.letter).join("");
     },
   };
 };
