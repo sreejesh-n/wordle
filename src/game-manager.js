@@ -1,6 +1,13 @@
 const r = require("raylib");
 const { getRandomValue, calcOffset } = require("./geometry");
 const { createGrid } = require("./grid");
+const { toggleTheme } = require("../assets/pallette");
+
+const GAME_STATUS = {
+  WON: "WON",
+  LOSE: "LOSE",
+  PLAYING: "PLAYING",
+};
 
 const selectRandomWord = () => {
   const words = [
@@ -28,6 +35,8 @@ const isBackspace = (key) => key === r.KEY_BACKSPACE;
 
 const isLetter = (key) => key >= r.KEY_A && key <= r.KEY_Z;
 
+const isTab = (key) => key === r.KEY_TAB;
+
 const canAddLetter = (currentGuess, targetWord) =>
   currentGuess.length < targetWord.length;
 
@@ -45,18 +54,18 @@ const createMessageBox = (width, height, screen) => ({
   height,
 });
 
-const getMessage = (hasPlayerWon, targetWord) => {
-  if (hasPlayerWon) {
+const getMessage = (status, targetWord) => {
+  if (status === GAME_STATUS.WON) {
     return "You Won!";
   }
 
   return `You Lost!\nThe answer was ${targetWord}`;
 };
 
-const drawGameResult = (hasPlayerWon, targetWord, screen) => {
+const drawGameResult = (status, targetWord, screen) => {
   const bgColor = { r: 0, g: 0, b: 0, a: 120 };
   const messageBox = createMessageBox(400, 400, screen);
-  const message = getMessage(hasPlayerWon, targetWord);
+  const message = getMessage(status, targetWord);
 
   r.DrawRectangle(0, 0, screen.width, screen.height, bgColor);
   r.DrawRectangleRounded(messageBox, 0.08, 360, r.WHITE);
@@ -67,12 +76,11 @@ const isCorrectGuess = (currentGuess, targetWord) =>
   currentGuess === targetWord;
 
 const endGameWithWin = (state) => {
-  state.hasPlayerWon = true;
-  state.isOver = true;
+  state.status = GAME_STATUS.WON;
 };
 
 const endGameWithLoss = (state) => {
-  state.isOver = true;
+  state.status = GAME_STATUS.LOSE;
 };
 
 const submitGuess = (currentGuess, targetWord, state) => {
@@ -88,13 +96,14 @@ const submitGuess = (currentGuess, targetWord, state) => {
   }
 };
 
+const isGameOver = (status) => status !== GAME_STATUS.PLAYING;
+
 const getFontStyle = () =>
   r.LoadFontEx("./assets/fonts/LibreFranklin-Bold.ttf", 160, 0, 0);
 
 const createGame = (screen) => {
   const state = {
-    isOver: false,
-    hasPlayerWon: false,
+    status: GAME_STATUS.PLAYING,
     attempt: 0,
     maxAttempts: 6,
   };
@@ -103,15 +112,15 @@ const createGame = (screen) => {
   const targetWord = selectRandomWord();
 
   return {
-    draw: function () {
-      grid.draw();
+    draw: function (THEME) {
+      grid.draw(THEME);
 
-      if (state.hasPlayerWon || state.isOver) {
-        drawGameResult(state.hasPlayerWon, targetWord, screen);
+      if (isGameOver(state.status)) {
+        drawGameResult(state.status, targetWord, screen);
       }
     },
     update: function (keyPressed) {
-      if (state.isOver) {
+      if (isGameOver(state.status)) {
         return;
       }
 
@@ -128,6 +137,10 @@ const createGame = (screen) => {
       if (isEnter(keyPressed) && isGuessComplete(currentGuess, targetWord)) {
         grid.validateWord(targetWord);
         submitGuess(currentGuess, targetWord, state);
+      }
+
+      if (isTab(keyPressed)) {
+        toggleTheme();
       }
     },
     unloadFont: function () {

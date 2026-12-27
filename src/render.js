@@ -1,12 +1,13 @@
 const r = require("raylib");
 const { createGame } = require("./game-manager");
+const { getTheme } = require("../assets/pallette");
 
 const running = () => {
   return !r.WindowShouldClose();
 };
 
 const setup = () => {
-  const screen = { width: 720, height: 900 };
+  const screen = { width: 800, height: 900 };
   const title = "Wordle";
   const FPS = 60;
 
@@ -27,9 +28,10 @@ const update = (game) => {
 
 const draw = (game) => {
   r.BeginDrawing();
-  r.ClearBackground(r.LIGHTGRAY);
+  const THEME = getTheme();
+  r.ClearBackground(THEME.general.background);
 
-  game.draw();
+  game.draw(THEME);
 
   r.EndDrawing();
 };

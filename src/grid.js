@@ -8,22 +8,39 @@ const CELL_STATE = {
   CORRECT: "CORRECT",
 };
 
-const getTextColor = (state) =>
-  state === CELL_STATE.EMPTY ? r.BLACK : r.WHITE;
+const getTextColor = (state, THEME) =>
+  state === CELL_STATE.EMPTY
+    ? THEME.board.inputText
+    : THEME.board.evaluatedText;
 
-const getCellBgColor = (state) => {
+const getCellBgColor = (state, THEME) => {
   switch (state) {
     case CELL_STATE.ABSENT:
-      return r.DARKGRAY;
+      return THEME.board.absent;
 
     case CELL_STATE.PRESENT:
-      return r.ORANGE;
+      return THEME.board.present;
 
     case CELL_STATE.CORRECT:
-      return r.GREEN;
+      return THEME.board.correct;
   }
 
-  return r.WHITE;
+  return THEME.board.empty;
+};
+
+const getCellBorderColor = (state, THEME) => {
+  switch (state) {
+    case CELL_STATE.ABSENT:
+      return THEME.board.absent;
+
+    case CELL_STATE.PRESENT:
+      return THEME.board.present;
+
+    case CELL_STATE.CORRECT:
+      return THEME.board.correct;
+  }
+
+  return THEME.board.emptyBorder;
 };
 
 const createEmptyCells = (gridConfig) => {
@@ -53,18 +70,25 @@ const calcGridOffset = (gridConfig, screen) => {
   };
 };
 
-const drawCell = (cellRec, cell, font) => {
-  const { letter, state } = cell;
-  const textColor = getTextColor(state);
-  const cellBgColor = getCellBgColor(state);
+const calcCellTextOffset = (cellRec, letter, font) => {
   const textSize = r.MeasureTextEx(font, letter, 60, 0);
-  const textPos = {
+
+  return {
     x: cellRec.x + calcOffset(cellRec.width, textSize.x),
     y: cellRec.y + calcOffset(cellRec.height, textSize.y),
   };
+};
 
-  r.DrawRectangleRounded(cellRec, 0.08, 360, cellBgColor);
-  r.DrawTextEx(font, letter, textPos, 60, 0, textColor);
+const drawCell = (cellRec, cell, font, THEME) => {
+  const { letter, state } = cell;
+  const textColor = getTextColor(state, THEME);
+  const cellBgColor = getCellBgColor(state, THEME);
+  const cellBorderColor = getCellBorderColor(state, THEME);
+  const textOffset = calcCellTextOffset(cellRec, letter, font);
+
+  r.DrawRectangleRec(cellRec, cellBgColor);
+  r.DrawRectangleLinesEx(cellRec, 3, cellBorderColor);
+  r.DrawTextEx(font, letter, textOffset, 60, 0, textColor);
 };
 
 const getCellRec = (row, col, gridOffset, gridConfig) => {
@@ -79,13 +103,13 @@ const getCellRec = (row, col, gridOffset, gridConfig) => {
   };
 };
 
-const drawGrid = (cells, config, offset, font) => {
+const drawGrid = (cells, config, offset, font, THEME) => {
   for (let row = 0; row < config.rows; row++) {
     for (let col = 0; col < config.cols; col++) {
       const cellConfig = cells[row][col];
       const rec = getCellRec(row, col, offset, config);
 
-      drawCell(rec, cellConfig, font);
+      drawCell(rec, cellConfig, font, THEME);
     }
   }
 };
@@ -95,7 +119,7 @@ const getRow = (cells, row) => cells[row] ?? [];
 const getActiveColumn = (activeRow) =>
   activeRow.filter((cell) => cell.letter !== "").length - 1;
 
-const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row) => {
+const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row, THEME) => {
   const activeRowElements = getRow(cells, row);
   const activeCol = getActiveColumn(activeRowElements);
 
@@ -105,7 +129,7 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row) => {
 
   const rec = getCellRec(row, activeCol, gridOffset, gridConfig);
 
-  r.DrawRectangleRoundedLines(rec, 0.08, 360, 3, r.BLACK);
+  r.DrawRectangleLinesEx(rec, 3, THEME.board.highlight);
 };
 
 const isStateCorrect = (state) => state === CELL_STATE.CORRECT;
@@ -159,19 +183,19 @@ const findEmptyCell = (row) => {
 
 const createGrid = (screen, gameState, font) => {
   const minScreenSize = Math.min(screen.height, screen.width);
-  const gridConfig = {
+  const config = {
     rows: 6,
     cols: 5,
     cellSize: minScreenSize * 0.11,
-    gap: 5,
+    gap: 8,
   };
-  const cells = createEmptyCells(gridConfig);
-  const gridOffset = calcGridOffset(gridConfig, screen);
+  const cells = createEmptyCells(config);
+  const offset = calcGridOffset(config, screen);
 
   return {
-    draw: function () {
-      drawGrid(cells, gridConfig, gridOffset, font);
-      drawCurrentLetterBorder(cells, gridConfig, gridOffset, gameState.attempt);
+    draw: function (THEME) {
+      drawGrid(cells, config, offset, font, THEME);
+      drawCurrentLetterBorder(cells, config, offset, gameState.attempt, THEME);
     },
     addLetter: function (letter) {
       const activeRow = cells[gameState.attempt];
