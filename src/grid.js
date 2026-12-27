@@ -71,7 +71,8 @@ const calcGridOffset = (gridConfig, screen) => {
 };
 
 const calcCellTextOffset = (cellRec, letter, font) => {
-  const textSize = r.MeasureTextEx(font.style, letter, 60, 0);
+  const { size, spacing } = font;
+  const textSize = r.MeasureTextEx(font.style, letter, size.cell, spacing);
 
   return {
     x: cellRec.x + calcOffset(cellRec.width, textSize.x),

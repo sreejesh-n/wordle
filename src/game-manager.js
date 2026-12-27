@@ -1,7 +1,7 @@
 const r = require("raylib");
-const { getRandomValue, calcOffset } = require("./geometry");
 const { createGrid } = require("./grid");
 const { toggleTheme } = require("../assets/pallette");
+const { getRandomValue, calcOffset } = require("./geometry");
 
 const GAME_STATUS = {
   WON: "WON",
@@ -101,21 +101,76 @@ const isGameOver = (status) => status !== GAME_STATUS.PLAYING;
 const getFontStyle = () =>
   r.LoadFontEx("./assets/fonts/LibreFranklin-Bold.ttf", 160, 0, 0);
 
+const getFontConfig = () => ({
+  style: getFontStyle(),
+  size: {
+    cell: 60,
+    message: { title: 40, body: 24 },
+    button: 22,
+    toast: 38,
+  },
+  spacing: 1,
+});
+
+const createToastConfig = (width, height, screen) => {
+  const x = calcOffset(screen.width, width);
+  const y = calcOffset(screen.height, height);
+
+  return {
+    rec: { x, y, width, height },
+    message: "",
+    isVisible: false,
+    life: 0,
+  };
+};
+
+const triggerToast = (message, toastConfig) => {
+  toastConfig.isVisible = true;
+  toastConfig.message = message;
+};
+
+const resetToast = (toastConfig) => {
+  toastConfig.isVisible = false;
+  toastConfig.message = "";
+  toastConfig.life = 0;
+};
+
+const calcTextOffset = (rec, message, font) => {
+  const { size, spacing } = font;
+  const textSize = r.MeasureTextEx(font.style, message, size.toast, spacing);
+
+  return {
+    x: rec.x + calcOffset(rec.width, textSize.x),
+    y: rec.y + calcOffset(rec.height, textSize.y),
+  };
+};
+
+const drawToast = (toastConfig, font, THEME) => {
+  const { toast } = THEME;
+  const { rec, message } = toastConfig;
+  const { style, size, spacing } = font;
+  const textOffset = calcTextOffset(rec, message, font);
+
+  r.DrawRectangleRounded(rec, 0.1, 360, toast.background);
+  r.DrawTextEx(style, message, textOffset, size.toast, spacing, toast.text);
+};
+
+const handleToast = (toastConfig, dt) => {
+  toastConfig.life += dt;
+
+  if (toastConfig.life > 1) {
+    resetToast(toastConfig);
+  }
+};
+
 const createGame = (screen) => {
   const state = {
     status: GAME_STATUS.PLAYING,
     attempt: 0,
     maxAttempts: 6,
   };
-  const font = {
-    style: getFontStyle(),
-    size: {
-      cell: 60,
-      message: { title: 40, body: 24 },
-      button: 22,
-    },
-    spacing: 0,
-  };
+  const font = getFontConfig();
+  const toastConfig = createToastConfig(340, 120, screen);
   const grid = createGrid(screen, state, font);
   const targetWord = selectRandomWord();
 
@@ -123,12 +178,22 @@ const createGame = (screen) => {
     draw: function (THEME) {
       grid.draw(THEME);
 
+      if (toastConfig.isVisible) {
+        drawToast(toastConfig, font, THEME);
+      }
+
       if (isGameOver(state.status)) {
         drawGameResult(state.status, targetWord, screen);
       }
     },
-    update: function (keyPressed) {
+    update: function (keyPressed, dt) {
       if (isGameOver(state.status)) {
+        return;
+      }
+
+      if (toastConfig.isVisible) {
+        handleToast(toastConfig, dt);
+
         return;
       }
 
@@ -142,7 +207,11 @@ const createGame = (screen) => {
         grid.addLetter(toChar(keyPressed));
       }
 
-      if (isEnter(keyPressed) && isGuessComplete(currentGuess, targetWord)) {
+      if (isEnter(keyPressed)) {
+        if (!isGuessComplete(currentGuess, targetWord)) {
+          triggerToast("Too short", toastConfig);
+          return;
+        }
         grid.validateWord(targetWord);
         submitGuess(currentGuess, targetWord, state);
       }

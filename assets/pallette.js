@@ -18,6 +18,11 @@ const THEMES = {
       evaluatedText: { r: 255, g: 255, b: 255, a: 255 },
     },
 
+    toast: {
+      background: { r: 41, g: 43, b: 58, a: 255 },
+      text: { r: 255, g: 255, b: 255, a: 255 },
+    },
+
     result: {
       overlay: { r: 0, g: 0, b: 0, a: 175 },
       popupBackground: { r: 35, g: 36, b: 38, a: 255 },
@@ -57,6 +62,11 @@ const THEMES = {
       highlight: { r: 0, g: 0, b: 0, a: 255 },
       inputText: { r: 57, g: 62, b: 76, a: 255 },
       evaluatedText: { r: 255, g: 255, b: 255, a: 255 },
+    },
+
+    toast: {
+      background: { r: 241, g: 242, b: 246, a: 255 },
+      text: { r: 26, g: 26, b: 27, a: 255 },
     },
 
     result: {

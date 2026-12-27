@@ -22,8 +22,9 @@ const setup = () => {
 
 const update = (game) => {
   const keyPressed = r.GetKeyPressed();
+  const dt = r.GetFrameTime();
 
-  game.update(keyPressed);
+  game.update(keyPressed, dt);
 };
 
 const draw = (game) => {
