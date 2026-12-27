@@ -107,7 +107,15 @@ const createGame = (screen) => {
     attempt: 0,
     maxAttempts: 6,
   };
-  const font = getFontStyle();
+  const font = {
+    style: getFontStyle(),
+    size: {
+      cell: 60,
+      message: { title: 40, body: 24 },
+      button: 22,
+    },
+    spacing: 0,
+  };
   const grid = createGrid(screen, state, font);
   const targetWord = selectRandomWord();
 
@@ -144,7 +152,7 @@ const createGame = (screen) => {
       }
     },
     unloadFont: function () {
-      r.UnloadFont(font);
+      r.UnloadFont(font.style);
     },
   };
 };

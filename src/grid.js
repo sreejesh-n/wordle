@@ -71,7 +71,7 @@ const calcGridOffset = (gridConfig, screen) => {
 };
 
 const calcCellTextOffset = (cellRec, letter, font) => {
-  const textSize = r.MeasureTextEx(font, letter, 60, 0);
+  const textSize = r.MeasureTextEx(font.style, letter, 60, 0);
 
   return {
     x: cellRec.x + calcOffset(cellRec.width, textSize.x),
@@ -79,16 +79,17 @@ const calcCellTextOffset = (cellRec, letter, font) => {
   };
 };
 
-const drawCell = (cellRec, cell, font, THEME) => {
-  const { letter, state } = cell;
+const drawCell = (cellRec, cellConfig, stroke, font, THEME) => {
+  const { letter, state } = cellConfig;
+  const { style, size, spacing } = font;
   const textColor = getTextColor(state, THEME);
   const cellBgColor = getCellBgColor(state, THEME);
   const cellBorderColor = getCellBorderColor(state, THEME);
   const textOffset = calcCellTextOffset(cellRec, letter, font);
 
   r.DrawRectangleRec(cellRec, cellBgColor);
-  r.DrawRectangleLinesEx(cellRec, 3, cellBorderColor);
-  r.DrawTextEx(font, letter, textOffset, 60, 0, textColor);
+  r.DrawRectangleLinesEx(cellRec, stroke, cellBorderColor);
+  r.DrawTextEx(style, letter, textOffset, size.cell, spacing, textColor);
 };
 
 const getCellRec = (row, col, gridOffset, gridConfig) => {
@@ -109,7 +110,7 @@ const drawGrid = (cells, config, offset, font, THEME) => {
       const cellConfig = cells[row][col];
       const rec = getCellRec(row, col, offset, config);
 
-      drawCell(rec, cellConfig, font, THEME);
+      drawCell(rec, cellConfig, config.stroke, font, THEME);
     }
   }
 };
@@ -129,7 +130,7 @@ const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row, THEME) => {
 
   const rec = getCellRec(row, activeCol, gridOffset, gridConfig);
 
-  r.DrawRectangleLinesEx(rec, 3, THEME.board.highlight);
+  r.DrawRectangleLinesEx(rec, gridConfig.stroke, THEME.board.highlight);
 };
 
 const isStateCorrect = (state) => state === CELL_STATE.CORRECT;
@@ -188,6 +189,7 @@ const createGrid = (screen, gameState, font) => {
     cols: 5,
     cellSize: minScreenSize * 0.11,
     gap: 8,
+    stroke: 3,
   };
   const cells = createEmptyCells(config);
   const offset = calcGridOffset(config, screen);
