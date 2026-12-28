@@ -5,7 +5,7 @@ const { getRandomValue, calcOffset } = require("./geometry");
 
 const GAME_STATUS = {
   WON: "WON",
-  LOSE: "LOSE",
+  LOST: "LOST",
   PLAYING: "PLAYING",
 };
 
@@ -80,7 +80,7 @@ const endGameWithWin = (state) => {
 };
 
 const endGameWithLoss = (state) => {
-  state.status = GAME_STATUS.LOSE;
+  state.status = GAME_STATUS.LOST;
 };
 
 const submitGuess = (currentGuess, targetWord, state) => {
@@ -112,29 +112,6 @@ const getFontConfig = () => ({
   spacing: 1,
 });
 
-const createToastConfig = (width, height, screen) => {
-  const x = calcOffset(screen.width, width);
-  const y = calcOffset(screen.height, height);
-
-  return {
-    rec: { x, y, width, height },
-    message: "",
-    isVisible: false,
-    life: 0,
-  };
-};
-
-const triggerToast = (message, toastConfig) => {
-  toastConfig.isVisible = true;
-  toastConfig.message = message;
-};
-
-const resetToast = (toastConfig) => {
-  toastConfig.isVisible = false;
-  toastConfig.message = "";
-  toastConfig.life = 0;
-};
-
 const calcTextOffset = (rec, message, font) => {
   const { size, spacing } = font;
   const textSize = r.MeasureTextEx(font.style, message, size.toast, spacing);
@@ -145,22 +122,43 @@ const calcTextOffset = (rec, message, font) => {
   };
 };
 
-const drawToast = (toastConfig, font, THEME) => {
-  const { toast } = THEME;
-  const { rec, message } = toastConfig;
-  const { style, size, spacing } = font;
-  const textOffset = calcTextOffset(rec, message, font);
+const createToast = (width, height, screen, font) => {
+  const config = { isVisible: false, life: 0, duration: 1 };
+  const rec = {
+    x: calcOffset(screen.width, width),
+    y: calcOffset(screen.height, height),
+    width,
+    height,
+  };
 
-  r.DrawRectangleRounded(rec, 0.1, 360, toast.background);
-  r.DrawTextEx(style, message, textOffset, size.toast, spacing, toast.text);
-};
+  let text = "";
 
-const handleToast = (toastConfig, dt) => {
-  toastConfig.life += dt;
+  return {
+    draw: function (THEME) {
+      const { toast } = THEME;
+      const { style, size, spacing } = font;
+      const textOffset = calcTextOffset(rec, text, font);
 
-  if (toastConfig.life > 1) {
-    resetToast(toastConfig);
-  }
+      r.DrawRectangleRounded(rec, 0.2, 360, toast.background);
+      r.DrawTextEx(style, text, textOffset, size.toast, spacing, toast.text);
+    },
+    trigger: function (message) {
+      text = message;
+      config.isVisible = true;
+    },
+    update: function (dt) {
+      config.life += dt;
+
+      if (config.life > config.duration) {
+        text = "";
+        config.life = 0;
+        config.isVisible = false;
+      }
+    },
+    isVisible: function () {
+      return config.isVisible;
+    },
+  };
 };
 
 const createGame = (screen) => {
@@ -170,7 +168,7 @@ const createGame = (screen) => {
     maxAttempts: 6,
   };
   const font = getFontConfig();
-  const toastConfig = createToastConfig(340, 120, screen);
+  const toast = createToast(340, 120, screen, font);
   const grid = createGrid(screen, state, font);
   const targetWord = selectRandomWord();
 
@@ -178,8 +176,8 @@ const createGame = (screen) => {
     draw: function (THEME) {
       grid.draw(THEME);
 
-      if (toastConfig.isVisible) {
-        drawToast(toastConfig, font, THEME);
+      if (toast.isVisible()) {
+        toast.draw(THEME);
       }
 
       if (isGameOver(state.status)) {
@@ -188,12 +186,6 @@ const createGame = (screen) => {
     },
     update: function (keyPressed, dt) {
       if (isGameOver(state.status)) {
-        return;
-      }
-
-      if (toastConfig.isVisible) {
-        handleToast(toastConfig, dt);
-
         return;
       }
 
@@ -209,15 +201,20 @@ const createGame = (screen) => {
 
       if (isEnter(keyPressed)) {
         if (!isGuessComplete(currentGuess, targetWord)) {
-          triggerToast("Too short", toastConfig);
+          toast.trigger("Too short");
           return;
         }
+
         grid.validateWord(targetWord);
         submitGuess(currentGuess, targetWord, state);
       }
 
       if (isTab(keyPressed)) {
         toggleTheme();
+      }
+
+      if (toast.isVisible()) {
+        toast.update(dt);
       }
     },
     unloadFont: function () {
