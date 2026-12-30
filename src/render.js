@@ -2,9 +2,7 @@ const r = require("raylib");
 const { createGame } = require("./game-manager");
 const { getTheme } = require("../assets/pallette");
 
-const running = () => {
-  return !r.WindowShouldClose();
-};
+const running = () => !r.WindowShouldClose();
 
 const setup = () => {
   const screen = { width: 800, height: 900 };

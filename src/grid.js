@@ -1,5 +1,5 @@
 const r = require("raylib");
-const { calcOffset } = require("./geometry");
+const { calcOffset, calcTextOffset } = require("./geometry");
 
 const CELL_STATE = {
   EMPTY: "EMPTY",
@@ -43,6 +43,30 @@ const getCellBorderColor = (state, THEME) => {
   return THEME.board.emptyBorder;
 };
 
+const createCellColors = (background, border = background) => ({
+  background,
+  border,
+});
+
+const getCellColors = (state, THEME) => {
+  const {
+    board: { correct, absent, present, empty, emptyBorder },
+  } = THEME;
+
+  switch (state) {
+    case CELL_STATE.ABSENT:
+      return createCellColors(absent);
+
+    case CELL_STATE.PRESENT:
+      return createCellColors(present);
+
+    case CELL_STATE.CORRECT:
+      return createCellColors(correct);
+  }
+
+  return createCellColors(empty, emptyBorder);
+};
+
 const createEmptyCells = (gridConfig) => {
   const grid = [];
 
@@ -70,27 +94,16 @@ const calcGridOffset = (gridConfig, screen) => {
   };
 };
 
-const calcCellTextOffset = (cellRec, letter, font) => {
-  const { size, spacing } = font;
-  const textSize = r.MeasureTextEx(font.style, letter, size.cell, spacing);
-
-  return {
-    x: cellRec.x + calcOffset(cellRec.width, textSize.x),
-    y: cellRec.y + calcOffset(cellRec.height, textSize.y),
-  };
-};
-
 const drawCell = (cellRec, cellConfig, stroke, font, THEME) => {
   const { letter, state } = cellConfig;
-  const { style, size, spacing } = font;
+  const { style, cellSize, spacing } = font;
   const textColor = getTextColor(state, THEME);
-  const cellBgColor = getCellBgColor(state, THEME);
-  const cellBorderColor = getCellBorderColor(state, THEME);
-  const textOffset = calcCellTextOffset(cellRec, letter, font);
+  const cellColors = getCellColors(state, THEME);
+  const textOffset = calcTextOffset(cellRec, letter, style, cellSize, spacing);
 
-  r.DrawRectangleRec(cellRec, cellBgColor);
-  r.DrawRectangleLinesEx(cellRec, stroke, cellBorderColor);
-  r.DrawTextEx(style, letter, textOffset, size.cell, spacing, textColor);
+  r.DrawRectangleRec(cellRec, cellColors.background);
+  r.DrawRectangleLinesEx(cellRec, stroke, cellColors.border);
+  r.DrawTextEx(style, letter, textOffset, cellSize, spacing, textColor);
 };
 
 const getCellRec = (row, col, gridOffset, gridConfig) => {

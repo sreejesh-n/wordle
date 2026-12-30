@@ -1,7 +1,7 @@
 const r = require("raylib");
 const { createGrid } = require("./grid");
 const { toggleTheme } = require("../assets/pallette");
-const { getRandomValue, calcOffset } = require("./geometry");
+const { getRandomValue, calcOffset, calcTextOffset } = require("./geometry");
 
 const GAME_STATUS = {
   WON: "WON",
@@ -103,24 +103,10 @@ const getFontStyle = () =>
 
 const getFontConfig = () => ({
   style: getFontStyle(),
-  size: {
-    cell: 60,
-    message: { title: 40, body: 24 },
-    button: 22,
-    toast: 38,
-  },
+  cellSize: 60,
+  toastSize: 38,
   spacing: 1,
 });
-
-const calcTextOffset = (rec, message, font) => {
-  const { size, spacing } = font;
-  const textSize = r.MeasureTextEx(font.style, message, size.toast, spacing);
-
-  return {
-    x: rec.x + calcOffset(rec.width, textSize.x),
-    y: rec.y + calcOffset(rec.height, textSize.y),
-  };
-};
 
 const createToast = (width, height, screen, font) => {
   const config = { isVisible: false, life: 0, duration: 1 };
@@ -136,11 +122,11 @@ const createToast = (width, height, screen, font) => {
   return {
     draw: function (THEME) {
       const { toast } = THEME;
-      const { style, size, spacing } = font;
-      const textOffset = calcTextOffset(rec, text, font);
+      const { style, toastSize, spacing } = font;
+      const textOffset = calcTextOffset(rec, text, style, toastSize, spacing);
 
       r.DrawRectangleRounded(rec, 0.2, 360, toast.background);
-      r.DrawTextEx(style, text, textOffset, size.toast, spacing, toast.text);
+      r.DrawTextEx(style, text, textOffset, toastSize, spacing, toast.text);
     },
     trigger: function (message) {
       text = message;
