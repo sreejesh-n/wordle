@@ -1,5 +1,5 @@
 const r = require("raylib");
-const { calcOffset, calcTextOffset } = require("./geometry");
+const { calcOffset, calcTextOffset } = require("../lib/geometry");
 
 const CELL_STATE = {
   EMPTY: "EMPTY",

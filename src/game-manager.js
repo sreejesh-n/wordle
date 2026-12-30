@@ -1,8 +1,8 @@
 const r = require("raylib");
 const { createGrid } = require("./grid");
-const { getRandomValue, calcOffset } = require("./geometry");
-const { createThemeManager } = require("../utils/theme");
-const { createToast } = require("../utils/toast");
+const { getRandomValue, calcOffset } = require("../lib/geometry");
+const { createThemeManager } = require("../lib/theme");
+const { createToast } = require("../lib/toast");
 
 const GAME_STATUS = {
   WON: "WON",
