@@ -1,7 +1,7 @@
 const r = require("raylib");
 const { createGrid } = require("./grid");
-const { toggleTheme } = require("../assets/pallette");
 const { getRandomValue, calcOffset, calcTextOffset } = require("./geometry");
+const { createThemeManager } = require("./theme-manager");
 
 const GAME_STATUS = {
   WON: "WON",
@@ -62,7 +62,13 @@ const getMessage = (status, targetWord) => {
   return `You Lost!\nThe answer was ${targetWord}`;
 };
 
+const isGameOver = (status) => status !== GAME_STATUS.PLAYING;
+
 const drawGameResult = (status, targetWord, screen) => {
+  if (!isGameOver(status)) {
+    return;
+  }
+
   const bgColor = { r: 0, g: 0, b: 0, a: 120 };
   const messageBox = createMessageBox(400, 400, screen);
   const message = getMessage(status, targetWord);
@@ -96,8 +102,6 @@ const submitGuess = (currentGuess, targetWord, state) => {
   }
 };
 
-const isGameOver = (status) => status !== GAME_STATUS.PLAYING;
-
 const getFontStyle = () =>
   r.LoadFontEx("./assets/fonts/LibreFranklin-Bold.ttf", 160, 0, 0);
 
@@ -121,6 +125,10 @@ const createToast = (width, height, screen, font) => {
 
   return {
     draw: function (THEME) {
+      if (!config.isVisible) {
+        return;
+      }
+
       const { toast } = THEME;
       const { style, toastSize, spacing } = font;
       const textOffset = calcTextOffset(rec, text, style, toastSize, spacing);
@@ -133,9 +141,13 @@ const createToast = (width, height, screen, font) => {
       config.isVisible = true;
     },
     update: function (dt) {
+      if (!config.isVisible) {
+        return;
+      }
+
       config.life += dt;
 
-      if (config.life > config.duration) {
+      if (config.life >= config.duration) {
         text = "";
         config.life = 0;
         config.isVisible = false;
@@ -154,21 +166,18 @@ const createGame = (screen) => {
     maxAttempts: 6,
   };
   const font = getFontConfig();
-  const toast = createToast(340, 120, screen, font);
+  const themeManager = createThemeManager();
   const grid = createGrid(screen, state, font);
+  const toast = createToast(340, 120, screen, font);
   const targetWord = selectRandomWord();
 
   return {
-    draw: function (THEME) {
+    draw: function () {
+      const THEME = themeManager.getTheme();
+
       grid.draw(THEME);
-
-      if (toast.isVisible()) {
-        toast.draw(THEME);
-      }
-
-      if (isGameOver(state.status)) {
-        drawGameResult(state.status, targetWord, screen);
-      }
+      toast.draw(THEME);
+      drawGameResult(state.status, targetWord, screen);
     },
     update: function (keyPressed, dt) {
       if (isGameOver(state.status)) {
@@ -196,12 +205,13 @@ const createGame = (screen) => {
       }
 
       if (isTab(keyPressed)) {
-        toggleTheme();
+        themeManager.toggleTheme();
       }
 
-      if (toast.isVisible()) {
-        toast.update(dt);
-      }
+      toast.update(dt);
+    },
+    getTheme: function () {
+      return themeManager.getTheme();
     },
     unloadFont: function () {
       r.UnloadFont(font.style);

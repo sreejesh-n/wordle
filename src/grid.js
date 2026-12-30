@@ -13,36 +13,6 @@ const getTextColor = (state, THEME) =>
     ? THEME.board.inputText
     : THEME.board.evaluatedText;
 
-const getCellBgColor = (state, THEME) => {
-  switch (state) {
-    case CELL_STATE.ABSENT:
-      return THEME.board.absent;
-
-    case CELL_STATE.PRESENT:
-      return THEME.board.present;
-
-    case CELL_STATE.CORRECT:
-      return THEME.board.correct;
-  }
-
-  return THEME.board.empty;
-};
-
-const getCellBorderColor = (state, THEME) => {
-  switch (state) {
-    case CELL_STATE.ABSENT:
-      return THEME.board.absent;
-
-    case CELL_STATE.PRESENT:
-      return THEME.board.present;
-
-    case CELL_STATE.CORRECT:
-      return THEME.board.correct;
-  }
-
-  return THEME.board.emptyBorder;
-};
-
 const createCellColors = (background, border = background) => ({
   background,
   border,
@@ -131,18 +101,18 @@ const drawGrid = (cells, config, offset, font, THEME) => {
 
 const getRow = (cells, row) => cells[row] ?? [];
 
-const getActiveColumn = (activeRow) =>
+const getLastFilledColumn = (activeRow) =>
   activeRow.filter((cell) => cell.letter !== "").length - 1;
 
 const drawCurrentLetterBorder = (cells, gridConfig, gridOffset, row, THEME) => {
   const activeRowElements = getRow(cells, row);
-  const activeCol = getActiveColumn(activeRowElements);
+  const lastFilledColumn = getLastFilledColumn(activeRowElements);
 
-  if (activeCol < 0) {
+  if (lastFilledColumn < 0) {
     return;
   }
 
-  const rec = getCellRec(row, activeCol, gridOffset, gridConfig);
+  const rec = getCellRec(row, lastFilledColumn, gridOffset, gridConfig);
 
   r.DrawRectangleLinesEx(rec, gridConfig.stroke, THEME.board.highlight);
 };
@@ -223,7 +193,7 @@ const createGrid = (screen, gameState, font) => {
     },
     clearLetter: function () {
       const activeRow = cells[gameState.attempt];
-      const activeCell = getActiveColumn(activeRow);
+      const activeCell = getLastFilledColumn(activeRow);
 
       if (activeCell < 0) {
         return;

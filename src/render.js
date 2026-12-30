@@ -1,6 +1,5 @@
 const r = require("raylib");
 const { createGame } = require("./game-manager");
-const { getTheme } = require("../assets/pallette");
 
 const running = () => !r.WindowShouldClose();
 
@@ -27,10 +26,10 @@ const update = (game) => {
 
 const draw = (game) => {
   r.BeginDrawing();
-  const THEME = getTheme();
+  const THEME = game.getTheme();
   r.ClearBackground(THEME.general.background);
 
-  game.draw(THEME);
+  game.draw();
 
   r.EndDrawing();
 };
