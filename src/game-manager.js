@@ -10,6 +10,11 @@ const GAME_STATUS = {
   PLAYING: "PLAYING",
 };
 
+const SCREENS = {
+  MENU: "MENU",
+  GAME: "GAME",
+};
+
 const selectRandomWord = () => {
   const words = [
     "CRANE",
@@ -103,6 +108,14 @@ const submitGuess = (currentGuess, targetWord, state) => {
   }
 };
 
+const createMainMenu = (screen, font) => {
+  return {
+    draw: function (THEME) {
+      r.DrawTextureEx(THEME.images.menu, { x: 0, y: 0 }, 0, 0.5, r.WHITE);
+    },
+  };
+};
+
 const getFontStyle = () =>
   r.LoadFontEx("./assets/fonts/LibreFranklin-Bold.ttf", 160, 0, 0);
 
@@ -118,20 +131,31 @@ const createGame = (screen) => {
     status: GAME_STATUS.PLAYING,
     attempt: 0,
     maxAttempts: 6,
+    currentScreen: SCREENS.MENU,
   };
   const font = getFontConfig();
   const themeManager = createThemeManager();
   const grid = createGrid(screen, state, font);
   const toast = createToast(340, 120, screen, font);
   const targetWord = selectRandomWord();
+  const mainMenu = createMainMenu(screen, font);
 
   return {
     draw: function () {
       const THEME = themeManager.getTheme();
 
-      grid.draw(THEME);
+      switch (state.currentScreen) {
+        case SCREENS.MENU:
+          mainMenu.draw(THEME);
+          break;
+
+        case SCREENS.GAME:
+          grid.draw(THEME);
+          drawGameResult(state.status, targetWord, screen);
+          break;
+      }
+
       toast.draw(THEME);
-      drawGameResult(state.status, targetWord, screen);
     },
     update: function (keyPressed, dt) {
       if (isGameOver(state.status)) {
@@ -160,6 +184,10 @@ const createGame = (screen) => {
 
       if (isTab(keyPressed)) {
         themeManager.toggleTheme();
+      }
+
+      if (keyPressed === r.KEY_SPACE) {
+        state.currentScreen = SCREENS.GAME;
       }
 
       toast.update(dt);
