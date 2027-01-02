@@ -3,6 +3,7 @@ const { createGrid } = require("./grid");
 const { getRandomValue, calcOffset } = require("../lib/geometry");
 const { createThemeManager } = require("../lib/theme");
 const { createToast } = require("../lib/toast");
+const { isMouseOverRec } = require("./mouse-handling");
 
 const GAME_STATUS = {
   WON: "WON",
@@ -108,11 +109,46 @@ const submitGuess = (currentGuess, targetWord, state) => {
   }
 };
 
+const drawImage = (image, rec) => {
+  const source = { x: 0, y: 0, width: image.width, height: image.height };
+  const origin = { x: 0, y: 0 };
+  const rotation = 0;
+  const tint = r.WHITE;
+
+  r.DrawTexturePro(image, source, rec, origin, rotation, tint);
+};
+
+const drawButton = (button, rec) => {
+  if (isMouseOverRec(rec)) {
+    drawImage(button.hover, rec);
+    return;
+  }
+
+  drawImage(button.normal, rec);
+};
+
 const createMainMenu = (screen, font) => {
+  const imageRecs = {
+    menu: { x: 0, y: 0, width: screen.width, height: screen.height },
+    buttons: {
+      challenge: { x: 652, y: 24, width: 56, height: 56 },
+      settings: { x: 720, y: 24, width: 56, height: 56 },
+      play: { x: 220, y: 454, width: 360, height: 84 },
+      howToPlay: { x: 230, y: 562, width: 340, height: 76 },
+    },
+  };
+
   return {
     draw: function (THEME) {
-      r.DrawTextureEx(THEME.images.menu, { x: 0, y: 0 }, 0, 0.5, r.WHITE);
+      const { images } = THEME;
+
+      drawImage(images.menu, imageRecs.menu);
+      drawButton(images.buttons.challenge, imageRecs.buttons.challenge);
+      drawButton(images.buttons.settings, imageRecs.buttons.settings);
+      drawButton(images.buttons.play, imageRecs.buttons.play);
+      drawButton(images.buttons.howToPlay, imageRecs.buttons.howToPlay);
     },
+    update: function () {},
   };
 };
 
@@ -191,6 +227,7 @@ const createGame = (screen) => {
       }
 
       toast.update(dt);
+      mainMenu.update();
     },
     getTheme: function () {
       return themeManager.getTheme();

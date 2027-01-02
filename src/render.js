@@ -1,11 +1,10 @@
 const r = require("raylib");
 const { createGame } = require("./game-manager");
-const { getScreenConfig } = require("../lib/geometry");
 
 const running = () => !r.WindowShouldClose();
 
 const setup = () => {
-  const screen = getScreenConfig({ width: 800, height: 900 });
+  const screen = { width: 800, height: 900 };
   const title = "Wordle";
   const FPS = 60;
 

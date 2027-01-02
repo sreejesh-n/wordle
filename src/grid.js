@@ -167,11 +167,10 @@ const findEmptyCell = (row) => {
 };
 
 const createGrid = (screen, gameState, font) => {
-  const minScreenSize = Math.min(screen.height, screen.width);
   const config = {
     rows: 6,
     cols: 5,
-    cellSize: minScreenSize * 0.11,
+    cellSize: 88,
     gap: 8,
     stroke: 3,
   };
