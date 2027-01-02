@@ -127,7 +127,13 @@ const drawButton = (button, rec) => {
   drawImage(button.normal, rec);
 };
 
-const createMainMenu = (screen, font) => {
+const buttonPressed = (buttonRec) => {
+  return (
+    isMouseOverRec(buttonRec) && r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)
+  );
+};
+
+const createMainMenu = (screen, state) => {
   const imageRecs = {
     menu: { x: 0, y: 0, width: screen.width, height: screen.height },
     buttons: {
@@ -148,7 +154,11 @@ const createMainMenu = (screen, font) => {
       drawButton(images.buttons.play, imageRecs.buttons.play);
       drawButton(images.buttons.howToPlay, imageRecs.buttons.howToPlay);
     },
-    update: function () {},
+    update: function () {
+      if (buttonPressed(imageRecs.buttons.play)) {
+        state.currentScreen = SCREENS.GAME;
+      }
+    },
   };
 };
 
@@ -174,7 +184,7 @@ const createGame = (screen) => {
   const grid = createGrid(screen, state, font);
   const toast = createToast(340, 120, screen, font);
   const targetWord = selectRandomWord();
-  const mainMenu = createMainMenu(screen, font);
+  const mainMenu = createMainMenu(screen, state);
 
   return {
     draw: function () {

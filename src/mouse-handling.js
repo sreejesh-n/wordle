@@ -1,14 +1,10 @@
 const r = require("raylib");
+const { checkCollisionPointRec } = require("../lib/geometry");
 
 const isMouseOverRec = (rec) => {
   const mousePos = r.GetMousePosition();
 
-  return (
-    mousePos.x >= rec.x &&
-    mousePos.x <= rec.x + rec.width &&
-    mousePos.y >= rec.y &&
-    mousePos.y <= rec.y + rec.height
-  );
+  return checkCollisionPointRec(mousePos, rec);
 };
 
 module.exports = { isMouseOverRec };
